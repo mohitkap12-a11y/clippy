@@ -32,7 +32,7 @@ final class ClipboardPanel: NSPanel {
         super.resignKey()
         // Clicking into Quick Look takes focus without meaning "close Clippy".
         DispatchQueue.main.async {
-            if NSApp.keyWindow is QLPreviewPanel || self.isKeyWindow { return }
+            if PanelController.shared.isPreviewing || NSApp.keyWindow is QLPreviewPanel || self.isKeyWindow { return }
             PanelController.shared.hide()
         }
     }
@@ -61,6 +61,8 @@ final class PanelController {
     private var keyMonitor: Any?
     private var cancellables = Set<AnyCancellable>()
     private(set) var isVisible = false
+    /// True while Quick Look is open for the popup.
+    private(set) var isPreviewing = false
     /// The app you were in when Clippy opened; it gets the paste.
     private(set) var previousApp: NSRunningApplication?
 
@@ -71,6 +73,15 @@ final class PanelController {
             .sink { [weak self] _ in
                 guard let self, PreviewController.isVisible else { return }
                 PreviewController.shared.load(item: self.model.selectedItem, child: self.model.selectedRow?.child)
+            }
+            .store(in: &cancellables)
+
+        // While previewing, Clippy is the active app; clicking another app
+        // closes both the preview and the popup.
+        NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)
+            .sink { [weak self] _ in
+                guard let self, self.isVisible, self.isPreviewing else { return }
+                self.hide()
             }
             .store(in: &cancellables)
     }
@@ -108,20 +119,43 @@ final class PanelController {
     func hide() {
         guard isVisible else { return }
         isVisible = false
+        let wasPreviewing = isPreviewing
+        isPreviewing = false
         removeKeyMonitor()
         PreviewController.shared.hide()
         panel?.orderOut(nil)
+        // Opening Quick Look made Clippy the active app; give focus back.
+        if wasPreviewing, NSApp.isActive, !SettingsWindowController.shared.isVisible {
+            previousApp?.activate()
+        }
     }
 
     func togglePreview() {
-        if PreviewController.isVisible {
-            PreviewController.shared.hide()
-            panel?.makeKey()
+        if isPreviewing {
+            closePreview()
         } else {
             PreviewController.shared.load(item: model.selectedItem, child: model.selectedRow?.child)
             guard !PreviewController.shared.urls.isEmpty else { NSSound.beep(); return }
+            // Quick Look needs Clippy to be the active app, or it closes at once.
+            isPreviewing = true
+            NSApp.activate(ignoringOtherApps: true)
             PreviewController.shared.show()
         }
+    }
+
+    /// Closes Quick Look and gives the keyboard back to the popup.
+    func closePreview() {
+        guard isPreviewing else { return }
+        isPreviewing = false
+        PreviewController.shared.hide()
+        if isVisible { panel?.makeKeyAndOrderFront(nil) }
+    }
+
+    /// Quick Look was closed with its own close button.
+    func previewDidClose() {
+        guard isPreviewing else { return }
+        isPreviewing = false
+        if isVisible { panel?.makeKeyAndOrderFront(nil) }
     }
 
     /// Keys pressed while Quick Look has focus.
@@ -191,8 +225,8 @@ final class PanelController {
 
         switch Int(event.keyCode) {
         case kVK_Escape:
-            if PreviewController.isVisible {
-                togglePreview()
+            if isPreviewing {
+                closePreview()
             } else {
                 hide()
             }

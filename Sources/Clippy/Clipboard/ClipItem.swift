@@ -43,6 +43,15 @@ enum ClipFilter: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Copied image files (PNG, JPEG, HEIC...) count as Images, not Files.
+    func matches(_ item: ClipItem) -> Bool {
+        switch self {
+        case .images: return item.kind == .image || item.isImageFiles
+        case .files: return item.kind == .file && !item.isImageFiles
+        default: return matches(item.kind)
+        }
+    }
+
     func matches(_ kind: ClipKind) -> Bool {
         switch self {
         case .all: return true
@@ -76,6 +85,12 @@ struct ClipItem: Identifiable, Codable, Hashable {
     var childCount: Int { childTitles?.count ?? 0 }
 
     var isOpenable: Bool { kind == .link || kind == .file }
+
+    /// A copy of one or more files that are all images.
+    var isImageFiles: Bool {
+        guard kind == .file, let paths = plainText?.components(separatedBy: "\n"), !paths.isEmpty else { return false }
+        return paths.allSatisfy { ClipCapture.imageExtensions.contains(($0 as NSString).pathExtension.lowercased()) }
+    }
 
     /// The link, or the file paths, for Open.
     func openURLs(child: Int? = nil) -> [URL] {

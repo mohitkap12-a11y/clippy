@@ -16,6 +16,30 @@ final class FilterAndSearchTests: XCTestCase {
         XCTAssertFalse(ClipFilter.links.matches(.text))
     }
 
+    func testImageFilesAreInImagesNotFiles() {
+        func files(_ paths: String) -> ClipItem {
+            ClipItem(
+                id: UUID(), date: Date(), kind: .file, title: "x", detail: nil, plainText: paths,
+                sourceBundleID: nil, sourceName: nil, pinned: false, hash: "h", entries: [],
+                byteCount: 0, hasThumbnail: false
+            )
+        }
+        let photos = files("/tmp/a.PNG\n/tmp/b.jpg")
+        let mixed = files("/tmp/a.png\n/tmp/report.pdf")
+        let doc = files("/tmp/report.pdf")
+
+        XCTAssertTrue(photos.isImageFiles)
+        XCTAssertTrue(ClipFilter.images.matches(photos))
+        XCTAssertFalse(ClipFilter.files.matches(photos))
+
+        XCTAssertFalse(mixed.isImageFiles)
+        XCTAssertTrue(ClipFilter.files.matches(mixed))
+        XCTAssertFalse(ClipFilter.images.matches(mixed))
+
+        XCTAssertTrue(ClipFilter.files.matches(doc))
+        XCTAssertTrue(ClipFilter.all.matches(photos))
+    }
+
     func testSearchLooksAtTitleTextAppAndDetail() {
         let item = ClipItem(
             id: UUID(), date: Date(), kind: .file, title: "Q4-plan.pdf", detail: "~/Documents",

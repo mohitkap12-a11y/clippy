@@ -35,6 +35,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     static let shared = SettingsWindowController()
     private var window: NSWindow?
 
+    var isVisible: Bool { window?.isVisible ?? false }
+
     func show(tab: SettingsTab? = nil) {
         PanelController.shared.hide()
         if let tab { SettingsRouter.shared.tab = tab }

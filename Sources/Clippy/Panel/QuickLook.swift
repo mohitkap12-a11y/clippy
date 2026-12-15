@@ -101,8 +101,9 @@ final class PreviewController: NSObject, QLPreviewPanelDataSource, QLPreviewPane
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue + 1)
         panel.dataSource = self
         panel.delegate = self
+        panel.hidesOnDeactivate = false
         panel.reloadData()
-        panel.orderFront(nil)
+        panel.makeKeyAndOrderFront(nil)
     }
 
     func hide() {
@@ -121,6 +122,10 @@ final class PreviewController: NSObject, QLPreviewPanelDataSource, QLPreviewPane
     }
 
     // MARK: QLPreviewPanelDelegate
+
+    func windowWillClose(_ notification: Notification) {
+        DispatchQueue.main.async { PanelController.shared.previewDidClose() }
+    }
 
     /// When Quick Look has keyboard focus, Clippy's keys still work there.
     func previewPanel(_ panel: QLPreviewPanel!, handle event: NSEvent!) -> Bool {

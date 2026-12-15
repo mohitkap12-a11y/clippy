@@ -38,7 +38,7 @@ final class PanelModel: ObservableObject {
     }
 
     private var filtered: [ClipItem] {
-        store.items.filter { filter.matches($0.kind) && $0.matches(query: query) }
+        store.items.filter { filter.matches($0) && $0.matches(query: query) }
     }
 
     var pinned: [ClipItem] { filtered.filter(\.pinned) }
