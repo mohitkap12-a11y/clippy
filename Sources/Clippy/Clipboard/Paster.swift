@@ -11,6 +11,7 @@ enum Paster {
         _ item: ClipItem, child: Int? = nil, plainText: Bool,
         to pb: NSPasteboard = .general, store: HistoryStore = .shared
     ) {
+        defer { if pb.name == .general { ClipboardMonitor.shared.markOwnWrite(pb.changeCount) } }
         pb.clearContents()
 
         var text = item.plainText

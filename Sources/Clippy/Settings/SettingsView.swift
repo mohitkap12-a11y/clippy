@@ -65,6 +65,9 @@ private struct GeneralSettings: View {
     @AppStorage(PrefKey.popupPosition) private var popupPosition: PopupPosition = .caret
     @AppStorage(PrefKey.paused) private var paused = false
     @AppStorage(PrefKey.appearance) private var appearance: AppearanceMode = .system
+    @AppStorage(PrefKey.copySoundEnabled) private var copySoundEnabled = true
+    @AppStorage(PrefKey.copySound) private var copySound: CopySound = .chime
+    @AppStorage(PrefKey.copySoundVolume) private var copySoundVolume = 0.4
     @State private var launchAtLogin = LoginItem.isEnabled
 
     var body: some View {
@@ -85,6 +88,35 @@ private struct GeneralSettings: View {
                 .pickerStyle(.segmented)
                 .onChange(of: appearance) { _, mode in mode.apply() }
             }
+            Section("Sound") {
+                Toggle(isOn: $copySoundEnabled) {
+                    Text("Play a sound when you copy")
+                    Text("A soft cue that Clippy saved it.")
+                }
+                Picker("Sound", selection: $copySound) {
+                    ForEach(CopySound.allCases) { Text($0.title).tag($0) }
+                }
+                .disabled(!copySoundEnabled)
+                .onChange(of: copySound) { _, sound in
+                    CopySoundPlayer.shared.play(sound, volume: Float(copySoundVolume))
+                }
+                LabeledContent("Volume") {
+                    HStack(spacing: 8) {
+                        Image(systemName: "speaker.fill").foregroundStyle(.secondary)
+                        Slider(value: $copySoundVolume, in: 0.05...1, onEditingChanged: { editing in
+                            if !editing { CopySoundPlayer.shared.play(copySound, volume: Float(copySoundVolume)) }
+                        })
+                        Image(systemName: "speaker.wave.2.fill").foregroundStyle(.secondary)
+                        Button {
+                            CopySoundPlayer.shared.play(copySound, volume: Float(copySoundVolume))
+                        } label: { Image(systemName: "play.fill") }
+                        .buttonStyle(.borderless)
+                        .help("Preview")
+                    }
+                    .frame(maxWidth: 240)
+                }
+                .disabled(!copySoundEnabled)
+            }
             Section("Pasting") {
                 Toggle(isOn: $pasteDirectly) {
                     Text("Paste straight into the active app")
@@ -99,7 +131,7 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 500)
+        .frame(height: 620)
     }
 }
 

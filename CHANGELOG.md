@@ -3,6 +3,15 @@
 Each `## <version>` section becomes the release notes in Clippy's update
 window and on the GitHub release. Write for users: what changed for them.
 
+## 1.1.0
+
+### New
+- A soft sound tells you each copy was saved. Pick from five gentle sounds: **Ding-dong**, **Droplet**, **Pop**, **Glass** and **Marimba**.
+- Set the volume, preview each sound, or turn sounds off in **Settings → General → Sound**.
+
+### Improved
+- Choosing an item from Clippy stays silent, so you only hear copies made in your other apps.
+
 ## 1.0.0
 
 ### New

@@ -7,6 +7,11 @@ final class ClipboardMonitor {
 
     private var timer: Timer?
     private var lastChangeCount = NSPasteboard.general.changeCount
+    /// Change count of Clippy's own last write (choosing an item from history):
+    /// still recorded, but without the copy sound.
+    private var ownChangeCount: Int?
+
+    func markOwnWrite(_ changeCount: Int) { ownChangeCount = changeCount }
 
     func start() {
         guard timer == nil else { return }
@@ -28,6 +33,7 @@ final class ClipboardMonitor {
         guard !Prefs.paused else { return }
         if let clip = ClipCapture.capture(pb, ignoreConfidential: Prefs.ignoreConfidential) {
             HistoryStore.shared.add(clip)
+            if pb.changeCount != ownChangeCount { CopySoundPlayer.shared.copyRegistered() }
         }
     }
 }

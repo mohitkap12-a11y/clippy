@@ -16,6 +16,9 @@ enum PrefKey {
     static let ignoreConfidential = "ignoreConfidential"
     static let didOnboard = "didOnboard"
     static let appearance = "appearance"
+    static let copySoundEnabled = "copySoundEnabled"
+    static let copySound = "copySound"
+    static let copySoundVolume = "copySoundVolume"
 }
 
 enum HotkeyMode: String, CaseIterable, Identifiable {
@@ -78,6 +81,9 @@ enum Prefs {
             PrefKey.paused: false,
             PrefKey.ignoreConfidential: true,
             PrefKey.appearance: AppearanceMode.system.rawValue,
+            PrefKey.copySoundEnabled: true,
+            PrefKey.copySound: CopySound.chime.rawValue,
+            PrefKey.copySoundVolume: 0.4,
         ])
     }
 
@@ -92,6 +98,9 @@ enum Prefs {
     static var paused: Bool { d.bool(forKey: PrefKey.paused) }
     static var appearance: AppearanceMode { AppearanceMode(rawValue: d.string(forKey: PrefKey.appearance) ?? "") ?? .system }
     static var ignoreConfidential: Bool { d.bool(forKey: PrefKey.ignoreConfidential) }
+    static var copySoundEnabled: Bool { d.bool(forKey: PrefKey.copySoundEnabled) }
+    static var copySound: CopySound { CopySound(rawValue: d.string(forKey: PrefKey.copySound) ?? "") ?? .chime }
+    static var copySoundVolume: Float { d.float(forKey: PrefKey.copySoundVolume) }
 
     static var shortcutDisplay: String {
         KeyNames.display(modifiers: Int(shortcutModifiers), key: shortcutKeyLabel)
