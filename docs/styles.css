@@ -380,3 +380,7 @@ main > section {
   .doc, .popup { position: relative; left: auto; top: auto; right: auto; bottom: auto; width: 100%; height: auto; }
   .doc-body { padding: 12px 16px; }
 }
+.seg { display: inline-flex; background: #E4E4E9; border-radius: 7px; padding: 2px; font-size: 12px; }
+.seg > * { padding: 2px 10px; border-radius: 5px; font-weight: 500; }
+.seg b { background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.win-body { min-height: 400px; }

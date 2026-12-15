@@ -1,4 +1,5 @@
 import Foundation
+import AppKit
 import Carbon.HIToolbox
 
 enum PrefKey {
@@ -14,12 +15,35 @@ enum PrefKey {
     static let paused = "paused"
     static let ignoreConfidential = "ignoreConfidential"
     static let didOnboard = "didOnboard"
+    static let appearance = "appearance"
 }
 
 enum HotkeyMode: String, CaseIterable, Identifiable {
     case shortcut
     case commandV
     var id: String { rawValue }
+}
+
+enum AppearanceMode: String, CaseIterable, Identifiable {
+    case system, light, dark
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .system: return "System"
+        case .light: return "Light"
+        case .dark: return "Dark"
+        }
+    }
+
+    /// Applies to every Clippy window: the popup and Settings.
+    /// `nil` follows the macOS setting, including automatic switching.
+    func apply() {
+        switch self {
+        case .system: NSApp.appearance = nil
+        case .light: NSApp.appearance = NSAppearance(named: .aqua)
+        case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
 }
 
 enum PopupPosition: String, CaseIterable, Identifiable {
@@ -53,6 +77,7 @@ enum Prefs {
             PrefKey.popupPosition: PopupPosition.caret.rawValue,
             PrefKey.paused: false,
             PrefKey.ignoreConfidential: true,
+            PrefKey.appearance: AppearanceMode.system.rawValue,
         ])
     }
 
@@ -65,6 +90,7 @@ enum Prefs {
     static var pasteDirectly: Bool { d.bool(forKey: PrefKey.pasteDirectly) }
     static var popupPosition: PopupPosition { PopupPosition(rawValue: d.string(forKey: PrefKey.popupPosition) ?? "") ?? .caret }
     static var paused: Bool { d.bool(forKey: PrefKey.paused) }
+    static var appearance: AppearanceMode { AppearanceMode(rawValue: d.string(forKey: PrefKey.appearance) ?? "") ?? .system }
     static var ignoreConfidential: Bool { d.bool(forKey: PrefKey.ignoreConfidential) }
 
     static var shortcutDisplay: String {

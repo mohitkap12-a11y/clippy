@@ -20,6 +20,7 @@ struct ClippyApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
+        Prefs.appearance.apply()
         _ = HistoryStore.shared
         ClipboardMonitor.shared.start()
         HotkeyManager.shared.apply()

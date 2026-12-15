@@ -63,6 +63,7 @@ private struct GeneralSettings: View {
     @AppStorage(PrefKey.pasteDirectly) private var pasteDirectly = true
     @AppStorage(PrefKey.popupPosition) private var popupPosition: PopupPosition = .caret
     @AppStorage(PrefKey.paused) private var paused = false
+    @AppStorage(PrefKey.appearance) private var appearance: AppearanceMode = .system
     @State private var launchAtLogin = LoginItem.isEnabled
 
     var body: some View {
@@ -75,6 +76,13 @@ private struct GeneralSettings: View {
                     Text("When hidden, open Clippy.app again to reach Settings.")
                 }
                 Toggle("Pause clipboard capture", isOn: $paused)
+            }
+            Section("Appearance") {
+                Picker("Theme", selection: $appearance) {
+                    ForEach(AppearanceMode.allCases) { Text($0.title).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: appearance) { _, mode in mode.apply() }
             }
             Section("Pasting") {
                 Toggle(isOn: $pasteDirectly) {
@@ -91,7 +99,7 @@ private struct GeneralSettings: View {
         }
         .formStyle(.grouped)
         .scrollDisabled(true)
-        .frame(height: 400)
+        .frame(height: 470)
     }
 }
 
