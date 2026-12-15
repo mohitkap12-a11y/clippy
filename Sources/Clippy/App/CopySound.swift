@@ -4,14 +4,14 @@ import AppKit
 /// at launch (a few soft sine tones with a gentle fade), so there are no audio
 /// files to ship and every sound stays well below a normal alert's loudness.
 enum CopySound: String, CaseIterable, Identifiable {
-    case marimba, pop, tap, bubble, kalimba
+    case marimba, pop, pluck, bubble, kalimba
     var id: String { rawValue }
 
     var title: String {
         switch self {
         case .marimba: return "Marimba"
         case .pop: return "Pop"
-        case .tap: return "Tap"
+        case .pluck: return "Pluck"
         case .bubble: return "Bubble"
         case .kalimba: return "Kalimba"
         }
@@ -37,9 +37,10 @@ enum CopySound: String, CaseIterable, Identifiable {
         case .pop:
             return [Note(start: 0, frequency: 420, glideTo: 760, glideTime: 0.05, duration: 0.14,
                          amplitude: 1, decay: 0.035, partials: [(1, 1), (2, 0.10)])]
-        case .tap:     // one soft woody A5
-            return [Note(start: 0, frequency: 880, duration: 0.22, amplitude: 1, decay: 0.05,
-                         partials: [(1, 1), (4, 0.05)])]
+        case .pluck:   // two plucked notes, E5 then B5
+            let tine: [(ratio: Double, level: Double)] = [(1, 1), (2, 0.04), (5.9, 0.02)]
+            return [Note(start: 0, frequency: 659.25, duration: 0.30, amplitude: 1, decay: 0.08, partials: tine),
+                    Note(start: 0.09, frequency: 987.77, duration: 0.40, amplitude: 0.85, decay: 0.10, partials: tine)]
         case .bubble:  // two tiny rising pops
             return [Note(start: 0, frequency: 480, glideTo: 720, glideTime: 0.04, duration: 0.10,
                          amplitude: 1, decay: 0.028, partials: [(1, 1)]),
