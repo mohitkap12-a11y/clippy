@@ -1,0 +1,284 @@
+import SwiftUI
+import AppKit
+
+struct SettingsView: View {
+    @ObservedObject private var router = SettingsRouter.shared
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                ForEach(SettingsTab.allCases) { tab in
+                    TabButton(tab: tab, selected: router.tab == tab) { router.tab = tab }
+                }
+            }
+            .padding(.top, 30)
+            .padding(.bottom, 8)
+            Divider()
+            Group {
+                switch router.tab {
+                case .general: GeneralSettings()
+                case .shortcut: ShortcutSettings()
+                case .history: HistorySettings()
+                case .about: AboutSettings()
+                }
+            }
+            .frame(width: 540)
+        }
+        .frame(width: 540)
+    }
+}
+
+private struct TabButton: View {
+    let tab: SettingsTab
+    let selected: Bool
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: tab.symbol)
+                    .font(.system(size: 18, weight: .regular))
+                    .frame(height: 22)
+                Text(tab.title)
+                    .font(.system(size: 11, weight: selected ? .semibold : .regular))
+            }
+            .frame(width: 76, height: 52)
+            .foregroundStyle(selected ? Color.accentColor : Color.primary.opacity(0.75))
+            .background(
+                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    .fill(selected ? Color.accentColor.opacity(0.12) : (hovering ? Color.primary.opacity(0.05) : .clear))
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+    }
+}
+
+// MARK: General
+
+private struct GeneralSettings: View {
+    @AppStorage(PrefKey.showMenuBarIcon) private var showMenuBarIcon = true
+    @AppStorage(PrefKey.pasteDirectly) private var pasteDirectly = true
+    @AppStorage(PrefKey.popupPosition) private var popupPosition: PopupPosition = .caret
+    @AppStorage(PrefKey.paused) private var paused = false
+    @State private var launchAtLogin = LoginItem.isEnabled
+
+    var body: some View {
+        Form {
+            Section {
+                Toggle("Launch Clippy at login", isOn: $launchAtLogin)
+                    .onChange(of: launchAtLogin) { _, on in LoginItem.set(on) }
+                Toggle(isOn: $showMenuBarIcon) {
+                    Text("Show icon in menu bar")
+                    Text("When hidden, open Clippy.app again to reach Settings.")
+                }
+                Toggle("Pause clipboard capture", isOn: $paused)
+            }
+            Section("Pasting") {
+                Toggle(isOn: $pasteDirectly) {
+                    Text("Paste straight into the active app")
+                    Text("When off, choosing an item only copies it.")
+                }
+                Picker("Open the popup at", selection: $popupPosition) {
+                    ForEach(PopupPosition.allCases) { Text($0.title).tag($0) }
+                }
+            }
+            Section("Permissions") {
+                AccessibilityRow()
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(height: 400)
+    }
+}
+
+struct AccessibilityRow: View {
+    @State private var granted = Permissions.accessibilityGranted
+    private let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: granted ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
+                .font(.system(size: 20))
+                .foregroundStyle(granted ? Color.green : Color.orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Accessibility access")
+                Text(granted
+                     ? "Granted. Clippy can paste for you and find your text cursor."
+                     : "Needed to paste into other apps and for ⌘V mode.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            if !granted {
+                Button("Grant Access…") {
+                    Permissions.promptAccessibility()
+                    Permissions.openAccessibilitySettings()
+                }
+            }
+        }
+        .onReceive(timer) { _ in
+            let now = Permissions.accessibilityGranted
+            if now != granted {
+                granted = now
+                HotkeyManager.shared.apply()
+            }
+        }
+    }
+}
+
+// MARK: Shortcut
+
+private struct ShortcutSettings: View {
+    @AppStorage(PrefKey.hotkeyMode) private var hotkeyMode: HotkeyMode = .shortcut
+    @ObservedObject private var hotkeys = HotkeyManager.shared
+
+    var body: some View {
+        Form {
+            Section("Open Clippy with") {
+                Picker("Open Clippy with", selection: $hotkeyMode) {
+                    Text("A keyboard shortcut").tag(HotkeyMode.shortcut)
+                    Text("⌘V, replacing normal paste").tag(HotkeyMode.commandV)
+                }
+                .pickerStyle(.radioGroup)
+                .labelsHidden()
+                .onChange(of: hotkeyMode) { HotkeyManager.shared.apply() }
+
+                LabeledContent(hotkeyMode == .commandV ? "Fallback shortcut" : "Shortcut") {
+                    ShortcutRecorder()
+                }
+            }
+
+            if hotkeyMode == .commandV {
+                Section("⌘V mode") {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("Every ⌘V opens Clippy with your latest copy highlighted. Press ⌘V again or ↩ to paste it, or pick an older item.")
+                        Text("Needs Accessibility access to catch ⌘V.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    LabeledContent("Status") {
+                        Label(hotkeys.commandVActive ? "Active" : "Waiting for Accessibility access",
+                              systemImage: hotkeys.commandVActive ? "checkmark.circle.fill" : "hourglass")
+                            .foregroundStyle(hotkeys.commandVActive ? Color.green : Color.orange)
+                    }
+                    if !hotkeys.commandVActive { AccessibilityRow() }
+                }
+            }
+
+            Section("In the popup") {
+                ShortcutLine(keys: "↑ ↓", action: "Move the highlight")
+                ShortcutLine(keys: "↩  or  double-click", action: "Paste")
+                ShortcutLine(keys: "⇧↩", action: "Paste as plain text")
+                ShortcutLine(keys: "⌘1 – ⌘9", action: "Paste item 1 to 9")
+                ShortcutLine(keys: "⇥", action: "Next filter")
+                ShortcutLine(keys: "⌘P", action: "Pin or unpin")
+                ShortcutLine(keys: "⌘⌫", action: "Delete item")
+                ShortcutLine(keys: "esc", action: "Close")
+            }
+        }
+        .formStyle(.grouped)
+        .frame(height: hotkeyMode == .commandV ? 620 : 480)
+    }
+}
+
+private struct ShortcutLine: View {
+    let keys: String
+    let action: String
+
+    var body: some View {
+        LabeledContent(action) {
+            Text(keys)
+                .font(.system(size: 12, weight: .medium, design: .rounded))
+                .foregroundStyle(.secondary)
+        }
+    }
+}
+
+// MARK: History
+
+private struct HistorySettings: View {
+    @AppStorage(PrefKey.maxItems) private var maxItems = 200
+    @AppStorage(PrefKey.retentionDays) private var retentionDays = 30
+    @AppStorage(PrefKey.ignoreConfidential) private var ignoreConfidential = true
+    @ObservedObject private var store = HistoryStore.shared
+    @State private var confirmClear = false
+
+    var body: some View {
+        Form {
+            Section("Keep") {
+                Picker("Up to", selection: $maxItems) {
+                    ForEach([50, 100, 200, 500, 1000], id: \.self) { Text("\($0) items").tag($0) }
+                }
+                Picker("Delete items older than", selection: $retentionDays) {
+                    Text("1 day").tag(1)
+                    Text("1 week").tag(7)
+                    Text("1 month").tag(30)
+                    Text("3 months").tag(90)
+                    Text("Never delete").tag(0)
+                }
+                Toggle(isOn: $ignoreConfidential) {
+                    Text("Skip passwords and other confidential copies")
+                    Text("Respects the markers password managers set.")
+                }
+            }
+            .onChange(of: maxItems) { store.trim() }
+            .onChange(of: retentionDays) { store.trim() }
+
+            Section {
+                LabeledContent("Items", value: "\(store.items.count) (\(store.items.filter(\.pinned).count) pinned)")
+                LabeledContent("Disk use", value: ByteCountFormatter.string(fromByteCount: Int64(store.totalBytes), countStyle: .file))
+                HStack {
+                    Text("Pinned items are never deleted automatically.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Clear History…", role: .destructive) { confirmClear = true }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .scrollDisabled(true)
+        .frame(height: 360)
+        .confirmationDialog("Clear clipboard history?", isPresented: $confirmClear) {
+            Button("Clear Unpinned Items", role: .destructive) { store.clear(keepPinned: true) }
+            Button("Clear Everything", role: .destructive) { store.clear(keepPinned: false) }
+        } message: {
+            Text("This can't be undone.")
+        }
+    }
+}
+
+// MARK: About
+
+private struct AboutSettings: View {
+    private var version: String {
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+        let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        return b.isEmpty ? v : "\(v) (\(b))"
+    }
+
+    var body: some View {
+        VStack(spacing: 10) {
+            Image(nsImage: NSApp.applicationIconImage)
+                .resizable()
+                .frame(width: 88, height: 88)
+            Text("Clippy")
+                .font(.system(size: 22, weight: .bold))
+            Text("Version \(version)")
+                .foregroundStyle(.secondary)
+            Text("Clipboard history for your Mac. Everything stays on this Mac.")
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: 320)
+            Link("Visit the website", destination: URL(string: "https://mohitkap12-a11y.github.io/clippy/")!)
+                .padding(.top, 4)
+        }
+        .padding(32)
+        .frame(maxWidth: .infinity)
+        .frame(height: 300)
+    }
+}

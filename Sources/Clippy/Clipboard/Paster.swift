@@ -1,0 +1,71 @@
+import AppKit
+import Carbon.HIToolbox
+
+enum Paster {
+    /// Marks the ⌘V events Clippy posts, so the ⌘V interceptor lets them through.
+    static let syntheticMarker: Int64 = 0x434C_5059 // "CLPY"
+
+    static func copy(_ item: ClipItem, plainText: Bool) {
+        let pb = NSPasteboard.general
+        pb.clearContents()
+
+        if plainText || item.entries.isEmpty, let text = item.plainText {
+            pb.setString(text, forType: .string)
+            return
+        }
+
+        let pbItems: [NSPasteboardItem] = HistoryStore.shared.entries(for: item).compactMap { reps in
+            guard !reps.isEmpty else { return nil }
+            let pbItem = NSPasteboardItem()
+            for (type, data) in reps { pbItem.setData(data, forType: type) }
+            return pbItem
+        }
+        if pbItems.isEmpty, let text = item.plainText {
+            pb.setString(text, forType: .string)
+        } else {
+            pb.writeObjects(pbItems)
+        }
+    }
+
+    /// Puts the item on the clipboard, closes the popup and, when allowed,
+    /// sends ⌘V to the app that was in front.
+    static func paste(_ item: ClipItem, plainText: Bool) {
+        PanelController.shared.hide()
+        copy(item, plainText: plainText)
+        guard Prefs.pasteDirectly else { return }
+        guard Permissions.accessibilityGranted else {
+            Permissions.promptAccessibility()
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { postCommandV() }
+    }
+
+    static func postCommandV() {
+        let source = CGEventSource(stateID: .combinedSessionState)
+        source?.userData = syntheticMarker
+        let key = CGKeyCode(kVK_ANSI_V)
+        guard let down = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: true),
+              let up = CGEvent(keyboardEventSource: source, virtualKey: key, keyDown: false) else { return }
+        down.flags = .maskCommand
+        up.flags = .maskCommand
+        down.setIntegerValueField(.eventSourceUserData, value: syntheticMarker)
+        up.setIntegerValueField(.eventSourceUserData, value: syntheticMarker)
+        down.post(tap: .cgSessionEventTap)
+        up.post(tap: .cgSessionEventTap)
+    }
+}
+
+enum Permissions {
+    static var accessibilityGranted: Bool { AXIsProcessTrusted() }
+
+    static func promptAccessibility() {
+        let key = kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String
+        _ = AXIsProcessTrustedWithOptions([key: true] as CFDictionary)
+    }
+
+    static func openAccessibilitySettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+}

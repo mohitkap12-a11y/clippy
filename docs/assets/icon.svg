@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2F7BF5"/>
+      <stop offset="1" stop-color="#0E4FC4"/>
+    </linearGradient>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#E9F0FC"/>
+    </linearGradient>
+    <filter id="sh" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="14" stdDeviation="18" flood-color="#062a6e" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)"/>
+  <rect x="300" y="250" width="424" height="520" rx="56" fill="#FFFFFF" opacity="0.28" transform="translate(-34 -34)"/>
+  <rect x="300" y="250" width="424" height="520" rx="56" fill="url(#card)" filter="url(#sh)" transform="translate(34 34)"/>
+  <rect x="434" y="240" width="224" height="82" rx="34" fill="#0B3A93"/>
+  <rect x="404" y="430" width="284" height="34" rx="17" fill="#2F7BF5"/>
+  <rect x="404" y="510" width="224" height="34" rx="17" fill="#9DB9EA"/>
+  <rect x="404" y="590" width="254" height="34" rx="17" fill="#9DB9EA"/>
+  <rect x="404" y="670" width="164" height="34" rx="17" fill="#9DB9EA"/>
+</svg>

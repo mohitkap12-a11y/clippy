@@ -1,0 +1,161 @@
+import AppKit
+import Combine
+
+/// Keeps clipboard history on disk:
+/// ~/Library/Application Support/Clippy/index.json plus one folder of raw
+/// pasteboard data per item.
+final class HistoryStore: ObservableObject {
+    static let shared = HistoryStore()
+
+    @Published private(set) var items: [ClipItem] = []
+
+    private let indexURL: URL
+    private let blobsURL: URL
+    private let thumbCache = NSCache<NSString, NSImage>()
+    private var trimTimer: Timer?
+
+    private init() {
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Clippy", isDirectory: true)
+        indexURL = base.appendingPathComponent("index.json")
+        blobsURL = base.appendingPathComponent("Blobs", isDirectory: true)
+        try? FileManager.default.createDirectory(at: blobsURL, withIntermediateDirectories: true)
+        load()
+        trim()
+        trimTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
+            self?.trim()
+        }
+    }
+
+    // MARK: Persistence
+
+    private func load() {
+        guard let data = try? Data(contentsOf: indexURL) else { return }
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        if let decoded = try? decoder.decode([ClipItem].self, from: data) {
+            items = decoded
+        }
+    }
+
+    private func save() {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        guard let data = try? encoder.encode(items) else { return }
+        try? data.write(to: indexURL, options: .atomic)
+    }
+
+    private func folder(for id: UUID) -> URL {
+        blobsURL.appendingPathComponent(id.uuidString, isDirectory: true)
+    }
+
+    // MARK: Mutations
+
+    func add(_ clip: CapturedClip) {
+        if let idx = items.firstIndex(where: { $0.hash == clip.hash }) {
+            var existing = items.remove(at: idx)
+            existing.date = Date()
+            items.insert(existing, at: 0)
+            save()
+            return
+        }
+
+        let id = UUID()
+        let dir = folder(for: id)
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+
+        var typeEntries: [[String]] = []
+        for (i, reps) in clip.entries.enumerated() {
+            var names: [String] = []
+            for (j, rep) in reps.enumerated() {
+                try? rep.1.write(to: dir.appendingPathComponent("\(i)-\(j).bin"))
+                names.append(rep.0)
+            }
+            typeEntries.append(names)
+        }
+
+        var hasThumb = false
+        if let png = clip.thumbnail?.pngData() {
+            hasThumb = (try? png.write(to: dir.appendingPathComponent("thumb.png"))) != nil
+        }
+
+        let item = ClipItem(
+            id: id, date: Date(), kind: clip.kind, title: clip.title, detail: clip.detail,
+            plainText: clip.plainText, sourceBundleID: clip.sourceBundleID, sourceName: clip.sourceName,
+            pinned: false, hash: clip.hash, entries: typeEntries, byteCount: clip.byteCount,
+            hasThumbnail: hasThumb
+        )
+        items.insert(item, at: 0)
+        trim()
+        save()
+    }
+
+    func togglePin(_ item: ClipItem) {
+        guard let idx = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[idx].pinned.toggle()
+        save()
+    }
+
+    func delete(_ item: ClipItem) {
+        items.removeAll { $0.id == item.id }
+        removeFiles(item)
+        save()
+    }
+
+    func clear(keepPinned: Bool) {
+        let removed = items.filter { !(keepPinned && $0.pinned) }
+        items = keepPinned ? items.filter(\.pinned) : []
+        removed.forEach(removeFiles)
+        save()
+    }
+
+    /// Applies the item limit and the age limit. Pinned items are never removed.
+    func trim() {
+        let maxItems = Prefs.maxItems
+        let days = Prefs.retentionDays
+        let cutoff: Date? = days > 0 ? Date().addingTimeInterval(-Double(days) * 86_400) : nil
+
+        var kept: [ClipItem] = []
+        var removed: [ClipItem] = []
+        var count = 0
+        for item in items {
+            if item.pinned { kept.append(item); continue }
+            if let cutoff, item.date < cutoff { removed.append(item); continue }
+            if count >= maxItems { removed.append(item); continue }
+            count += 1
+            kept.append(item)
+        }
+        guard !removed.isEmpty else { return }
+        items = kept
+        removed.forEach(removeFiles)
+        save()
+    }
+
+    private func removeFiles(_ item: ClipItem) {
+        thumbCache.removeObject(forKey: item.id.uuidString as NSString)
+        try? FileManager.default.removeItem(at: folder(for: item.id))
+    }
+
+    // MARK: Reading
+
+    func entries(for item: ClipItem) -> [[(NSPasteboard.PasteboardType, Data)]] {
+        let dir = folder(for: item.id)
+        return item.entries.enumerated().map { i, types in
+            types.enumerated().compactMap { j, type in
+                guard let data = try? Data(contentsOf: dir.appendingPathComponent("\(i)-\(j).bin")) else { return nil }
+                return (NSPasteboard.PasteboardType(type), data)
+            }
+        }
+    }
+
+    func thumbnail(for item: ClipItem) -> NSImage? {
+        guard item.hasThumbnail else { return nil }
+        let key = item.id.uuidString as NSString
+        if let cached = thumbCache.object(forKey: key) { return cached }
+        guard let img = NSImage(contentsOf: folder(for: item.id).appendingPathComponent("thumb.png")) else { return nil }
+        thumbCache.setObject(img, forKey: key)
+        return img
+    }
+
+    var totalBytes: Int { items.reduce(0) { $0 + $1.byteCount } }
+}

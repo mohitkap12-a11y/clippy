@@ -1,0 +1,50 @@
+name: Website
+
+# The repo is private, so release downloads need a login. This workflow copies
+# the latest release's DMG into the public site at /download/Clippy.dmg.
+on:
+  push:
+    branches: [main]
+    paths: ["docs/**", ".github/workflows/pages.yml"]
+  release:
+    types: [published]
+  workflow_run:
+    workflows: [Build]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble site
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p _site
+          cp -R docs/. _site/
+          mkdir -p _site/download
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Clippy.dmg' --dir _site/download 2>/dev/null; then
+            echo "Bundled latest release DMG"
+          else
+            echo "No release yet; download link will 404 until v1.0.0 is tagged"
+          fi
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
