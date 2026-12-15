@@ -76,7 +76,7 @@ struct ClipRow: View {
                     if child == nil, hovering {
                         RowIconButton(symbol: item.pinned ? "pin.slash" : "pin", help: item.pinned ? "Unpin" : "Pin",
                                       palette: palette, action: actions.pin)
-                        RowIconButton(symbol: "trash", help: "Delete", palette: palette, action: actions.delete)
+                        RowIconButton(symbol: "xmark.circle", help: "Clear from Clippy (⌘⌫). The original stays where it is.", palette: palette, action: actions.delete)
                     }
                 }
             } else if item.pinned && child == nil {
@@ -141,7 +141,7 @@ struct ClipRow: View {
         if child == nil {
             Divider()
             Button(item.pinned ? "Unpin" : "Pin", action: actions.pin)
-            Button("Delete", role: .destructive, action: actions.delete)
+            Button("Clear from Clippy", role: .destructive, action: actions.delete)
         }
     }
 

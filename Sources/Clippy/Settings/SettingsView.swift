@@ -221,7 +221,7 @@ private struct ShortcutSettings: View {
                 ShortcutLine(keys: "⌘O", action: "Open link or file")
                 ShortcutLine(keys: "⇥", action: "Next filter")
                 ShortcutLine(keys: "⌘P", action: "Pin or unpin")
-                ShortcutLine(keys: "⌘⌫", action: "Delete item")
+                ShortcutLine(keys: "⌘⌫", action: "Clear item from Clippy")
                 ShortcutLine(keys: "esc", action: "Close")
             }
         }
@@ -258,12 +258,12 @@ private struct HistorySettings: View {
                 Picker("Up to", selection: $maxItems) {
                     ForEach([50, 100, 200, 500, 1000], id: \.self) { Text("\($0) items").tag($0) }
                 }
-                Picker("Delete items older than", selection: $retentionDays) {
+                Picker("Clear items older than", selection: $retentionDays) {
                     Text("1 day").tag(1)
                     Text("1 week").tag(7)
                     Text("1 month").tag(30)
                     Text("3 months").tag(90)
-                    Text("Never delete").tag(0)
+                    Text("Never").tag(0)
                 }
                 Toggle(isOn: $ignoreConfidential) {
                     Text("Skip passwords and other confidential copies")
@@ -277,7 +277,7 @@ private struct HistorySettings: View {
                 LabeledContent("Items", value: "\(store.items.count) (\(store.items.filter(\.pinned).count) pinned)")
                 LabeledContent("Disk use", value: ByteCountFormatter.string(fromByteCount: Int64(store.totalBytes), countStyle: .file))
                 HStack {
-                    Text("Pinned items are never deleted automatically.")
+                    Text("Pinned items are never cleared automatically. Clearing only removes items from Clippy, never the original files.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -292,7 +292,7 @@ private struct HistorySettings: View {
             Button("Clear Unpinned Items", role: .destructive) { store.clear(keepPinned: true) }
             Button("Clear Everything", role: .destructive) { store.clear(keepPinned: false) }
         } message: {
-            Text("This can't be undone.")
+            Text("Items are removed from Clippy only. Your files, images and documents stay where they are. This can’t be undone.")
         }
     }
 }

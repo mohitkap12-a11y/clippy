@@ -3,7 +3,7 @@
 Clipboard history for macOS, in the spirit of Windows' Win+V. A native SwiftUI + AppKit menu bar app.
 
 - Records every copy: plain and rich text, images, files, links, colours, app-specific data (all pasteboard types are stored, so items paste back exactly)
-- Popup opens at the text cursor; `↑ ↓` to pick, `↩` or double-click to paste, `⇧↩` plain text, `⌘1–⌘9`, `⌘P` pin, `⌘⌫` delete, `⇥` filter, `esc` close
+- Popup opens at the text cursor; `↑ ↓` to pick, `↩` or double-click to paste, `⇧↩` plain text, `⌘1–⌘9`, `⌘P` pin, `⌘⌫` clear from Clippy (originals are never touched), `⇥` filter, `esc` close
 - Shortcut is configurable (default `⇧⌘V`), or **⌘V mode**: first ⌘V opens Clippy, second ⌘V (or ↩) pastes
 - Search, filters, pins, history limit (50–1,000 items) and age limit, light / dark / system theme (default: system), launch at login, menu bar icon toggle, pause
 - Local only: `~/Library/Application Support/Clippy`, no network; skips copies password managers mark confidential
