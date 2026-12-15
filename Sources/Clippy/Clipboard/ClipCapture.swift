@@ -8,6 +8,9 @@ struct CapturedClip {
     var plainText: String?
     var entries: [[(String, Data)]]
     var thumbnail: NSImage?
+    /// For a copy of several files or images: one title and thumbnail per item.
+    var childTitles: [String] = []
+    var childThumbnails: [NSImage?] = []
     var hash: String
     var byteCount: Int
     var sourceBundleID: String?
@@ -60,21 +63,37 @@ enum ClipCapture {
         let string = pb.string(forType: .string)
         let firstTypes = Set(pbItems.first?.types ?? [])
 
+        let noText = (string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let images = noText && fileURLs.isEmpty ? pbItems.compactMap(image(in:)) : []
+
         if !fileURLs.isEmpty {
             clip.kind = .file
-            clip.title = fileURLs.map(\.lastPathComponent).joined(separator: ", ")
-            clip.detail = fileURLs.count == 1
-                ? (fileURLs[0].deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
-                : "\(fileURLs.count) files"
             clip.plainText = fileURLs.map(\.path).joined(separator: "\n")
             clip.thumbnail = fileThumbnail(fileURLs[0])
-        } else if (string ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-                  let image = NSImage(pasteboard: pb) {
+            if fileURLs.count == 1 {
+                clip.title = fileURLs[0].lastPathComponent
+                clip.detail = (fileURLs[0].deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
+            } else {
+                let allImages = fileURLs.allSatisfy { imageExtensions.contains($0.pathExtension.lowercased()) }
+                clip.title = "\(fileURLs.count) \(allImages ? "images" : "files")"
+                clip.detail = fileURLs.map(\.lastPathComponent).joined(separator: ", ")
+                clip.childTitles = fileURLs.map(\.lastPathComponent)
+                clip.childThumbnails = fileURLs.prefix(maxChildThumbnails).map { fileThumbnail($0) }
+            }
+        } else if images.count > 1 {
+            clip.kind = .image
+            clip.title = "\(images.count) images"
+            clip.detail = "Copied together"
+            clip.thumbnail = images[0].thumbnail(maxSide: 160)
+            clip.childTitles = images.enumerated().map { i, img in
+                if let size = pixelSize(img) { return "Image \(i + 1) · \(size)" }
+                return "Image \(i + 1)"
+            }
+            clip.childThumbnails = images.prefix(maxChildThumbnails).map { $0.thumbnail(maxSide: 160) }
+        } else if noText, let image = NSImage(pasteboard: pb) {
             clip.kind = .image
             clip.title = "Image"
-            if let rep = image.representations.first, rep.pixelsWide > 0 {
-                clip.detail = "\(rep.pixelsWide) × \(rep.pixelsHigh)"
-            }
+            clip.detail = pixelSize(image)
             clip.thumbnail = image.thumbnail(maxSide: 160)
         } else if let s = string, !s.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -122,14 +141,32 @@ enum ClipCapture {
         return hasher.finalize().map { String(format: "%02x", $0) }.joined()
     }
 
+    static let maxChildThumbnails = 50
+    static let imageExtensions: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tiff", "tif", "bmp", "webp"]
+    static let imageTypes: [NSPasteboard.PasteboardType] = [
+        .png, .tiff, NSPasteboard.PasteboardType("public.jpeg"), NSPasteboard.PasteboardType("public.heic"),
+        NSPasteboard.PasteboardType("com.compuserve.gif"),
+    ]
+
+    private static func image(in item: NSPasteboardItem) -> NSImage? {
+        for type in imageTypes {
+            if let data = item.data(forType: type), let img = NSImage(data: data) { return img }
+        }
+        return nil
+    }
+
+    private static func pixelSize(_ image: NSImage) -> String? {
+        guard let rep = image.representations.first, rep.pixelsWide > 0 else { return nil }
+        return "\(rep.pixelsWide) × \(rep.pixelsHigh)"
+    }
+
     private static func isColor(_ s: String) -> Bool {
         s.range(of: "^#?([0-9a-fA-F]{6}|[0-9a-fA-F]{3})$", options: .regularExpression) != nil
             && (s.hasPrefix("#") || s.rangeOfCharacter(from: CharacterSet(charactersIn: "abcdefABCDEF")) != nil)
     }
 
     private static func fileThumbnail(_ url: URL) -> NSImage {
-        let imageExts: Set<String> = ["png", "jpg", "jpeg", "gif", "heic", "tiff", "tif", "bmp", "webp"]
-        if imageExts.contains(url.pathExtension.lowercased()),
+        if imageExtensions.contains(url.pathExtension.lowercased()),
            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size < 30_000_000,
            let img = NSImage(contentsOf: url) {
             return img.thumbnail(maxSide: 160)

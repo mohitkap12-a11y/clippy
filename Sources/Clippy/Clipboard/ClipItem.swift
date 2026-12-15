@@ -69,6 +69,28 @@ struct ClipItem: Identifiable, Codable, Hashable {
     let entries: [[String]]
     let byteCount: Int
     let hasThumbnail: Bool
+    /// Set when several files or images were copied together; one entry each.
+    var childTitles: [String]? = nil
+
+    var isGroup: Bool { (childTitles?.count ?? 0) > 1 }
+    var childCount: Int { childTitles?.count ?? 0 }
+
+    var isOpenable: Bool { kind == .link || kind == .file }
+
+    /// The link, or the file paths, for Open.
+    func openURLs(child: Int? = nil) -> [URL] {
+        guard let text = plainText?.trimmingCharacters(in: .whitespacesAndNewlines) else { return [] }
+        switch kind {
+        case .link:
+            return URL(string: text).map { [$0] } ?? []
+        case .file:
+            let paths = text.components(separatedBy: "\n")
+            let picked = child.flatMap { paths.indices.contains($0) ? [paths[$0]] : nil } ?? paths
+            return picked.map { URL(fileURLWithPath: $0) }
+        default:
+            return []
+        }
+    }
 
     var menuTitle: String {
         let flat = title.replacingOccurrences(of: "\n", with: " ")

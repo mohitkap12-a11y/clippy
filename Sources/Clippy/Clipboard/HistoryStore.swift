@@ -90,12 +90,18 @@ final class HistoryStore: ObservableObject {
         if let png = clip.thumbnail?.pngData() {
             hasThumb = (try? png.write(to: dir.appendingPathComponent("thumb.png"))) != nil
         }
+        for (i, thumb) in clip.childThumbnails.enumerated() {
+            if let png = thumb?.pngData() {
+                try? png.write(to: dir.appendingPathComponent("thumb-\(i).png"))
+            }
+        }
 
         let item = ClipItem(
             id: id, date: Date(), kind: clip.kind, title: clip.title, detail: clip.detail,
             plainText: clip.plainText, sourceBundleID: clip.sourceBundleID, sourceName: clip.sourceName,
             pinned: false, hash: clip.hash, entries: typeEntries, byteCount: clip.byteCount,
-            hasThumbnail: hasThumb
+            hasThumbnail: hasThumb,
+            childTitles: clip.childTitles.count > 1 ? clip.childTitles : nil
         )
         items.insert(item, at: 0)
         trim()
@@ -143,7 +149,7 @@ final class HistoryStore: ObservableObject {
     }
 
     private func removeFiles(_ item: ClipItem) {
-        thumbCache.removeObject(forKey: item.id.uuidString as NSString)
+        thumbCache.removeAllObjects()
         try? FileManager.default.removeItem(at: folder(for: item.id))
     }
 
@@ -159,11 +165,12 @@ final class HistoryStore: ObservableObject {
         }
     }
 
-    func thumbnail(for item: ClipItem) -> NSImage? {
-        guard item.hasThumbnail else { return nil }
-        let key = item.id.uuidString as NSString
+    func thumbnail(for item: ClipItem, child: Int? = nil) -> NSImage? {
+        let name = child.map { "thumb-\($0).png" } ?? "thumb.png"
+        guard child != nil || item.hasThumbnail else { return nil }
+        let key = "\(item.id.uuidString)/\(name)" as NSString
         if let cached = thumbCache.object(forKey: key) { return cached }
-        guard let img = NSImage(contentsOf: folder(for: item.id).appendingPathComponent("thumb.png")) else { return nil }
+        guard let img = NSImage(contentsOf: folder(for: item.id).appendingPathComponent(name)) else { return nil }
         thumbCache.setObject(img, forKey: key)
         return img
     }

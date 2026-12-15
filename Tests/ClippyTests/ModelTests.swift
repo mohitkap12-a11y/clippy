@@ -119,4 +119,42 @@ final class PanelModelTests: ClippyTestCase {
         model.togglePinSelected()
         XCTAssertTrue(store.items.first { $0.title == "gamma" }!.pinned)
     }
+
+    func testGroupsExpandAndCollapse() throws {
+        let store = makeStore()
+        store.add(try captureText("note"))
+        let urls = try ["a.txt", "b.txt", "c.txt"].map { name -> URL in
+            let url = tempDir.appendingPathComponent(name)
+            try Data().write(to: url)
+            return url
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls.map { $0 as NSURL })
+        store.add(try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true)))
+
+        let model = PanelModel(store: store)
+        model.reset()
+        XCTAssertEqual(model.rows.count, 2)
+        XCTAssertEqual(model.selectedItem?.title, "3 files")
+
+        XCTAssertTrue(model.expandSelected())
+        XCTAssertEqual(model.rows.count, 5)
+        XCTAssertEqual(model.selectedRow?.child, 0)
+        XCTAssertNil(model.rows[1].number, "child rows have no ⌘ number")
+        XCTAssertEqual(model.rows[4].number, 1, "the next item keeps ⌘2")
+
+        model.move(by: 2)
+        XCTAssertEqual(model.selectedRow?.child, 2)
+
+        XCTAssertTrue(model.collapseSelected())
+        XCTAssertEqual(model.rows.count, 2)
+        XCTAssertEqual(model.selectedRow?.child, nil)
+        XCTAssertEqual(model.selectedItem?.title, "3 files")
+    }
+
+    func testExpandDoesNothingOnPlainItems() throws {
+        let (model, _) = try filledModel()
+        XCTAssertFalse(model.expandSelected())
+        XCTAssertFalse(model.collapseSelected())
+    }
 }

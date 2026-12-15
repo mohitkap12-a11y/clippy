@@ -216,6 +216,9 @@ private struct ShortcutSettings: View {
                 ShortcutLine(keys: "↩  or  double-click", action: "Paste")
                 ShortcutLine(keys: "⇧↩", action: "Paste as plain text")
                 ShortcutLine(keys: "⌘1 – ⌘9", action: "Paste item 1 to 9")
+                ShortcutLine(keys: "space  or  ⌘Y", action: "Quick Look preview")
+                ShortcutLine(keys: "→  ←", action: "Show or hide each item of a group")
+                ShortcutLine(keys: "⌘O", action: "Open link or file")
                 ShortcutLine(keys: "⇥", action: "Next filter")
                 ShortcutLine(keys: "⌘P", action: "Pin or unpin")
                 ShortcutLine(keys: "⌘⌫", action: "Delete item")
@@ -223,7 +226,7 @@ private struct ShortcutSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: hotkeyMode == .commandV ? 620 : 480)
+        .frame(height: hotkeyMode == .commandV ? 720 : 580)
     }
 }
 

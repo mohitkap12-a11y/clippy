@@ -21,6 +21,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         NSApp.setActivationPolicy(.accessory)
         Prefs.appearance.apply()
+        PreviewFiles.clearCache()
         _ = HistoryStore.shared
         ClipboardMonitor.shared.start()
         HotkeyManager.shared.apply()

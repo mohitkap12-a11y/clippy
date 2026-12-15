@@ -5,24 +5,32 @@ enum Paster {
     /// Marks the ⌘V events Clippy posts, so the ⌘V interceptor lets them through.
     static let syntheticMarker: Int64 = 0x434C_5059 // "CLPY"
 
+    /// `child` picks one item out of a group (one of several files or images
+    /// copied together); nil copies everything.
     static func copy(
-        _ item: ClipItem, plainText: Bool,
+        _ item: ClipItem, child: Int? = nil, plainText: Bool,
         to pb: NSPasteboard = .general, store: HistoryStore = .shared
     ) {
         pb.clearContents()
 
-        if plainText || item.entries.isEmpty, let text = item.plainText {
+        var text = item.plainText
+        if let child, item.kind == .file, let lines = text?.components(separatedBy: "\n"), lines.indices.contains(child) {
+            text = lines[child]
+        }
+        if plainText || item.entries.isEmpty, let text {
             pb.setString(text, forType: .string)
             return
         }
 
-        let pbItems: [NSPasteboardItem] = store.entries(for: item).compactMap { reps in
+        var entries = store.entries(for: item)
+        if let child, entries.indices.contains(child) { entries = [entries[child]] }
+        let pbItems: [NSPasteboardItem] = entries.compactMap { reps in
             guard !reps.isEmpty else { return nil }
             let pbItem = NSPasteboardItem()
             for (type, data) in reps { pbItem.setData(data, forType: type) }
             return pbItem
         }
-        if pbItems.isEmpty, let text = item.plainText {
+        if pbItems.isEmpty, let text {
             pb.setString(text, forType: .string)
         } else {
             pb.writeObjects(pbItems)
@@ -31,15 +39,32 @@ enum Paster {
 
     /// Puts the item on the clipboard, closes the popup and, when allowed,
     /// sends ⌘V to the app that was in front.
-    static func paste(_ item: ClipItem, plainText: Bool) {
+    static func paste(_ item: ClipItem, child: Int? = nil, plainText: Bool) {
+        let previous = PanelController.shared.previousApp
         PanelController.shared.hide()
-        copy(item, plainText: plainText)
+        copy(item, child: child, plainText: plainText)
         guard Prefs.pasteDirectly else { return }
         guard Permissions.accessibilityGranted else {
             Permissions.promptAccessibility()
             return
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { postCommandV() }
+        // Clicking into Quick Look can make Clippy the active app; hand focus
+        // back to the app you were in before sending ⌘V.
+        var delay = 0.08
+        if NSApp.isActive {
+            NSApp.hide(nil)
+            previous?.activate()
+            delay = 0.25
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { postCommandV() }
+    }
+
+    /// Opens a link in the browser, or files in their default app.
+    static func open(_ item: ClipItem, child: Int? = nil) {
+        let urls = item.openURLs(child: child)
+        guard !urls.isEmpty else { return }
+        PanelController.shared.hide()
+        urls.forEach { NSWorkspace.shared.open($0) }
     }
 
     static func postCommandV() {

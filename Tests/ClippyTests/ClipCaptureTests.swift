@@ -82,11 +82,54 @@ final class ClipCaptureTests: ClippyTestCase {
 
         let clip = try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true))
         XCTAssertEqual(clip.kind, .file)
-        XCTAssertEqual(clip.title, "report.pdf, notes.txt")
-        XCTAssertEqual(clip.detail, "2 files")
+        XCTAssertEqual(clip.title, "2 files")
+        XCTAssertEqual(clip.detail, "report.pdf, notes.txt")
+        XCTAssertEqual(clip.childTitles, ["report.pdf", "notes.txt"])
+        XCTAssertEqual(clip.childThumbnails.count, 2)
         XCTAssertEqual(clip.plainText, [a.path, b.path].joined(separator: "\n"))
         XCTAssertEqual(clip.entries.count, 2)
         XCTAssertNotNil(clip.thumbnail)
+    }
+
+    func testSingleFileIsNotAGroup() throws {
+        let a = tempDir.appendingPathComponent("solo.txt")
+        try Data("x".utf8).write(to: a)
+        pasteboard.clearContents()
+        pasteboard.writeObjects([a as NSURL])
+        let clip = try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true))
+        XCTAssertEqual(clip.title, "solo.txt")
+        XCTAssertTrue(clip.childTitles.isEmpty)
+    }
+
+    func testSeveralImageFilesAreCalledImages() throws {
+        let urls = try (1...3).map { i -> URL in
+            let url = tempDir.appendingPathComponent("shot\(i).png")
+            try pngData(width: 10, height: 10).write(to: url)
+            return url
+        }
+        pasteboard.clearContents()
+        pasteboard.writeObjects(urls.map { $0 as NSURL })
+        let clip = try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true))
+        XCTAssertEqual(clip.title, "3 images")
+        XCTAssertEqual(clip.childTitles, ["shot1.png", "shot2.png", "shot3.png"])
+    }
+
+    func testSeveralImagesCopiedTogetherBecomeAGroup() throws {
+        pasteboard.clearContents()
+        let items: [NSPasteboardItem] = [(30, 20), (40, 10), (8, 8), (12, 6)].map { w, h in
+            let item = NSPasteboardItem()
+            item.setData(pngData(width: w, height: h), forType: .png)
+            return item
+        }
+        pasteboard.writeObjects(items)
+
+        let clip = try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true))
+        XCTAssertEqual(clip.kind, .image)
+        XCTAssertEqual(clip.title, "4 images")
+        XCTAssertEqual(clip.entries.count, 4)
+        XCTAssertEqual(clip.childTitles.first, "Image 1 · 30 × 20")
+        XCTAssertEqual(clip.childTitles.last, "Image 4 · 12 × 6")
+        XCTAssertEqual(clip.childThumbnails.compactMap { $0 }.count, 4)
     }
 
     func testConfidentialCopiesAreSkippedOnlyWhenAsked() throws {

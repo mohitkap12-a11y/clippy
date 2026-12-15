@@ -104,4 +104,34 @@ final class HistoryStoreTests: ClippyTestCase {
         store.add(try captureText("abc"))
         XCTAssertGreaterThan(store.totalBytes, 0)
     }
+
+    func testGroupKeepsChildTitlesAndThumbnailsAcrossRelaunch() throws {
+        let store = makeStore()
+        pasteboard.clearContents()
+        let items: [NSPasteboardItem] = [(30, 20), (40, 10), (8, 8)].map { w, h in
+            let item = NSPasteboardItem()
+            item.setData(pngData(width: w, height: h), forType: .png)
+            return item
+        }
+        pasteboard.writeObjects(items)
+        store.add(try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true)))
+
+        let reloaded = makeStore()
+        let item = try XCTUnwrap(reloaded.items.first)
+        XCTAssertTrue(item.isGroup)
+        XCTAssertEqual(item.childCount, 3)
+        XCTAssertNotNil(reloaded.thumbnail(for: item, child: 2))
+        XCTAssertNil(reloaded.thumbnail(for: item, child: 5))
+    }
+
+    func testOldHistoryWithoutGroupsStillLoads() throws {
+        let json = """
+        [{"id":"\(UUID().uuidString)","date":"2026-01-01T00:00:00Z","kind":"text","title":"old",
+          "pinned":false,"hash":"x","entries":[["public.utf8-plain-text"]],"byteCount":3,"hasThumbnail":false}]
+        """
+        try Data(json.utf8).write(to: tempDir.appendingPathComponent("index.json"))
+        let store = makeStore()
+        XCTAssertEqual(store.items.first?.title, "old")
+        XCTAssertFalse(store.items.first?.isGroup ?? true)
+    }
 }

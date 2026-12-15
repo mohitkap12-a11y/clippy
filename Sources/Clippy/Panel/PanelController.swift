@@ -1,6 +1,8 @@
 import AppKit
 import SwiftUI
 import Carbon.HIToolbox
+import Combine
+import Quartz
 
 /// A borderless panel that can take keyboard focus without activating
 /// Clippy, so the app you were typing in stays in front and gets the paste.
@@ -28,8 +30,22 @@ final class ClipboardPanel: NSPanel {
 
     override func resignKey() {
         super.resignKey()
-        PanelController.shared.hide()
+        // Clicking into Quick Look takes focus without meaning "close Clippy".
+        DispatchQueue.main.async {
+            if NSApp.keyWindow is QLPreviewPanel || self.isKeyWindow { return }
+            PanelController.shared.hide()
+        }
     }
+
+    // Quick Look asks the key window's responder chain who controls it.
+    override func acceptsPreviewPanelControl(_ panel: QLPreviewPanel!) -> Bool { true }
+
+    override func beginPreviewPanelControl(_ panel: QLPreviewPanel!) {
+        panel.dataSource = PreviewController.shared
+        panel.delegate = PreviewController.shared
+    }
+
+    override func endPreviewPanelControl(_ panel: QLPreviewPanel!) {}
 }
 
 enum PanelMetrics {
@@ -43,7 +59,21 @@ final class PanelController {
     let model = PanelModel()
     private var panel: ClipboardPanel?
     private var keyMonitor: Any?
+    private var cancellables = Set<AnyCancellable>()
     private(set) var isVisible = false
+    /// The app you were in when Clippy opened; it gets the paste.
+    private(set) var previousApp: NSRunningApplication?
+
+    init() {
+        // Quick Look follows the highlight.
+        model.$selection
+            .receive(on: RunLoop.main)
+            .sink { [weak self] _ in
+                guard let self, PreviewController.isVisible else { return }
+                PreviewController.shared.load(item: self.model.selectedItem, child: self.model.selectedRow?.child)
+            }
+            .store(in: &cancellables)
+    }
 
     func toggle() {
         isVisible ? hide() : show()
@@ -59,6 +89,8 @@ final class PanelController {
     }
 
     func show() {
+        let front = NSWorkspace.shared.frontmostApplication
+        previousApp = front?.processIdentifier == ProcessInfo.processInfo.processIdentifier ? previousApp : front
         let panel = self.panel ?? makePanel()
         self.panel = panel
         model.reset()
@@ -77,7 +109,24 @@ final class PanelController {
         guard isVisible else { return }
         isVisible = false
         removeKeyMonitor()
+        PreviewController.shared.hide()
         panel?.orderOut(nil)
+    }
+
+    func togglePreview() {
+        if PreviewController.isVisible {
+            PreviewController.shared.hide()
+            panel?.makeKey()
+        } else {
+            PreviewController.shared.load(item: model.selectedItem, child: model.selectedRow?.child)
+            guard !PreviewController.shared.urls.isEmpty else { NSSound.beep(); return }
+            PreviewController.shared.show()
+        }
+    }
+
+    /// Keys pressed while Quick Look has focus.
+    func handlePreviewKey(_ event: NSEvent) -> Bool {
+        handleKey(event) == nil
     }
 
     private func makePanel() -> ClipboardPanel {
@@ -124,7 +173,8 @@ final class PanelController {
     private func installKeyMonitor() {
         removeKeyMonitor()
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            guard let self, self.isVisible, event.window === self.panel else { return event }
+            guard let self, self.isVisible,
+                  event.window === self.panel || event.window is QLPreviewPanel else { return event }
             return self.handleKey(event)
         }
     }
@@ -141,7 +191,24 @@ final class PanelController {
 
         switch Int(event.keyCode) {
         case kVK_Escape:
-            hide()
+            if PreviewController.isVisible {
+                togglePreview()
+            } else {
+                hide()
+            }
+            return nil
+        case kVK_Space where model.query.isEmpty && !cmd:
+            togglePreview()
+            return nil
+        case kVK_ANSI_Y where cmd:
+            togglePreview()
+            return nil
+        case kVK_RightArrow where !cmd:
+            return model.expandSelected() ? nil : event
+        case kVK_LeftArrow where !cmd:
+            return model.collapseSelected() ? nil : event
+        case kVK_ANSI_O where cmd:
+            model.openSelected()
             return nil
         case kVK_Return, kVK_ANSI_KeypadEnter:
             model.pasteSelected(plainText: shift)
