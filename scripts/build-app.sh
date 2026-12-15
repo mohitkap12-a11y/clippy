@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Builds Clippy.app and Clippy.dmg (universal: Apple silicon + Intel).
 #
-# Optional environment, for a signed and notarized build:
-#   SIGN_IDENTITY       "Developer ID Application: Your Name (TEAMID)"
-#   APPLE_ID            Apple ID email used for notarization
-#   APPLE_TEAM_ID       10-character team ID
-#   APPLE_APP_PASSWORD  app-specific password from appleid.apple.com
-#   SPARKLE_PUBLIC_KEY  EdDSA public key for auto-updates (scripts/sparkle-keys.sh)
-#   SPARKLE_PRIVATE_KEY EdDSA private key; when set, also writes build/appcast.xml
+# Optional environment (same names as the MacPeek repo's secrets):
+#   SIGN_IDENTITY           "Developer ID Application: Your Name (TEAMID)" (secret DEVELOPER_ID_IDENTITY)
+#   NOTARY_API_KEY_PATH     path to the App Store Connect API key .p8 (decoded NOTARY_API_KEY_P8_BASE64)
+#   NOTARY_API_KEY_ID       its key ID
+#   NOTARY_API_ISSUER_ID    its issuer ID
+#   SPARKLE_PUBLIC_ED_KEY   EdDSA public key baked into the app for auto-updates
+#   SPARKLE_ED_PRIVATE_KEY  EdDSA private key; when set, also writes build/appcast.xml
 # Without SIGN_IDENTITY the app is ad-hoc signed (fine for local use).
-# Without SPARKLE_PUBLIC_KEY the app's updater stays switched off.
+# Without SPARKLE_PUBLIC_ED_KEY the app's updater stays switched off.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -53,9 +53,10 @@ SPARKLE_BIN=$(dirname "$(find .build -type f -name sign_update | head -1)")
 
 echo "==> Info.plist"
 sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" \
-    -e "s|__SPARKLE_PUBLIC_KEY__|${SPARKLE_PUBLIC_KEY:-}|" \
+    -e "s|__SPARKLE_PUBLIC_KEY__|${SPARKLE_PUBLIC_ED_KEY:-}|" \
     Resources/Info.plist > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
+cp CHANGELOG.md "$APP/Contents/Resources/CHANGELOG.md"   # Settings → Updates → What's New
 
 echo "==> Icon"
 ICONSET="$OUT/AppIcon.iconset"
@@ -95,23 +96,21 @@ if [[ -n "${SIGN_IDENTITY:-}" ]]; then
   codesign --force --timestamp --sign "$SIGN_IDENTITY" "$OUT/Clippy.dmg"
 fi
 
-if [[ -n "${SIGN_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" && -n "${APPLE_APP_PASSWORD:-}" ]]; then
+if [[ -n "${SIGN_IDENTITY:-}" && -n "${NOTARY_API_KEY_PATH:-}" && -n "${NOTARY_API_KEY_ID:-}" && -n "${NOTARY_API_ISSUER_ID:-}" ]]; then
   echo "==> Notarizing"
   xcrun notarytool submit "$OUT/Clippy.dmg" \
-    --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+    --key "$NOTARY_API_KEY_PATH" --key-id "$NOTARY_API_KEY_ID" --issuer "$NOTARY_API_ISSUER_ID" --wait
   xcrun stapler staple "$OUT/Clippy.dmg"
   xcrun stapler validate "$OUT/Clippy.dmg"
 else
   echo "    Notarization skipped (credentials not set)"
 fi
 
-if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+if [[ -n "${SPARKLE_ED_PRIVATE_KEY:-}" ]]; then
   echo "==> Appcast"
-  KEYFILE=$(mktemp)
-  trap 'rm -f "$KEYFILE"' EXIT
-  printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEYFILE"
-  # Prints: sparkle:edSignature="..." length="..."
-  SIG_ATTRS=$("$SPARKLE_BIN/sign_update" --ed-key-file "$KEYFILE" "$OUT/Clippy.dmg")
+  # Prints: sparkle:edSignature="..." length="..."; the key goes in on stdin.
+  SIG_ATTRS=$(printf '%s' "$SPARKLE_ED_PRIVATE_KEY" | "$SPARKLE_BIN/sign_update" --ed-key-file - "$OUT/Clippy.dmg")
+  [[ -n "$SIG_ATTRS" ]] || { echo "error: sign_update produced no signature"; exit 1; }
   DOWNLOAD_URL="${DOWNLOAD_URL:-https://mohitkap12-a11y.github.io/clippy/download/Clippy.dmg}"
   NOTES_HTML=$(./scripts/release-notes.sh "$VERSION" --html)
   PUB_DATE=$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")

@@ -1,5 +1,13 @@
 name: Build
 
+# Secrets and variables use the same names as the MacPeek repo:
+#   secrets: DEVELOPER_ID_CERT_P12_BASE64, DEVELOPER_ID_CERT_PASSWORD, DEVELOPER_ID_IDENTITY,
+#            NOTARY_API_KEY_P8_BASE64, NOTARY_API_KEY_ID, NOTARY_API_ISSUER_ID,
+#            SPARKLE_ED_PRIVATE_KEY
+#   variable: SPARKLE_PUBLIC_ED_KEY
+# Pushes and pull requests build unsigned when they are missing; a v* tag
+# refuses to publish without them.
+
 on:
   push:
     branches: [main]
@@ -22,35 +30,60 @@ jobs:
       - name: Run tests
         run: swift test --parallel
 
+      - name: Check release secrets
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
+          SIGN_IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
+          NOTARY_KEY: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+          SPARKLE_PRIVATE: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
+          SPARKLE_PUBLIC: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+        run: |
+          missing=0
+          for pair in CERT_P12:DEVELOPER_ID_CERT_P12_BASE64 SIGN_IDENTITY:DEVELOPER_ID_IDENTITY \
+                      NOTARY_KEY:NOTARY_API_KEY_P8_BASE64 SPARKLE_PRIVATE:SPARKLE_ED_PRIVATE_KEY; do
+            var="${pair%%:*}"
+            [[ -n "${!var}" ]] || { echo "::error::Secret ${pair#*:} is not set"; missing=1; }
+          done
+          [[ -n "$SPARKLE_PUBLIC" ]] || { echo "::error::Repository variable SPARKLE_PUBLIC_ED_KEY is not set"; missing=1; }
+          exit $missing
+
       - name: Import signing certificate
         env:
-          MACOS_CERTIFICATE: ${{ secrets.MACOS_CERTIFICATE }}
-          MACOS_CERTIFICATE_PWD: ${{ secrets.MACOS_CERTIFICATE_PWD }}
-        if: env.MACOS_CERTIFICATE != ''
+          CERT_P12: ${{ secrets.DEVELOPER_ID_CERT_P12_BASE64 }}
+          CERT_PASSWORD: ${{ secrets.DEVELOPER_ID_CERT_PASSWORD }}
+        if: env.CERT_P12 != ''
         run: |
-          KEYCHAIN=build.keychain
-          KEYCHAIN_PWD=$(uuidgen)
-          echo "$MACOS_CERTIFICATE" | base64 --decode > cert.p12
-          security create-keychain -p "$KEYCHAIN_PWD" $KEYCHAIN
-          security default-keychain -s $KEYCHAIN
-          security unlock-keychain -p "$KEYCHAIN_PWD" $KEYCHAIN
-          security set-keychain-settings -lut 21600 $KEYCHAIN
-          security import cert.p12 -k $KEYCHAIN -P "$MACOS_CERTIFICATE_PWD" -T /usr/bin/codesign
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PWD" $KEYCHAIN
-          rm cert.p12
+          set -euo pipefail
+          KEYCHAIN="$RUNNER_TEMP/build.keychain"
+          KEYCHAIN_PASSWORD="$(uuidgen)"
+          echo "$CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$CERT_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain
+          rm "$RUNNER_TEMP/cert.p12"
 
       - name: Build, sign and notarize
         env:
-          SIGN_IDENTITY: ${{ secrets.SIGN_IDENTITY }}
-          APPLE_ID: ${{ secrets.APPLE_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
-          SPARKLE_PUBLIC_KEY: ${{ secrets.SPARKLE_PUBLIC_KEY }}
-          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          SIGN_IDENTITY: ${{ secrets.DEVELOPER_ID_IDENTITY }}
+          NOTARY_KEY: ${{ secrets.NOTARY_API_KEY_P8_BASE64 }}
+          NOTARY_API_KEY_ID: ${{ secrets.NOTARY_API_KEY_ID }}
+          NOTARY_API_ISSUER_ID: ${{ secrets.NOTARY_API_ISSUER_ID }}
+          SPARKLE_PUBLIC_ED_KEY: ${{ vars.SPARKLE_PUBLIC_ED_KEY }}
+          SPARKLE_ED_PRIVATE_KEY: ${{ secrets.SPARKLE_ED_PRIVATE_KEY }}
         run: |
+          set -euo pipefail
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then export VERSION="${GITHUB_REF_NAME#v}"; fi
           export BUILD_NUMBER="$GITHUB_RUN_NUMBER"
+          if [[ -n "$NOTARY_KEY" ]]; then
+            echo "$NOTARY_KEY" | base64 --decode > "$RUNNER_TEMP/notary.p8"
+            export NOTARY_API_KEY_PATH="$RUNNER_TEMP/notary.p8"
+          fi
           ./scripts/build-app.sh
+          rm -f "$RUNNER_TEMP/notary.p8"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -165,6 +165,7 @@
           <button role="tab" aria-selected="true" data-tab="general"><span class="ti">⚙︎</span>General</button>
           <button role="tab" aria-selected="false" data-tab="shortcut"><span class="ti">⌘</span>Shortcut</button>
           <button role="tab" aria-selected="false" data-tab="history"><span class="ti">↺</span>History</button>
+          <button role="tab" aria-selected="false" data-tab="updates"><span class="ti">⇣</span>Updates</button>
           <button role="tab" aria-selected="false" data-tab="about"><span class="ti">ⓘ</span>About</button>
         </div>
         <div class="win-body">
@@ -213,6 +214,20 @@
               <div class="row"><span class="muted small">Pinned items are never cleared automatically.</span><span class="danger">Clear History…</span></div>
             </div>
           </div>
+          <div class="pane" data-pane="updates" hidden>
+            <div class="group">
+              <div class="row"><span>Clippy 1.0.0<br><span class="muted small">Last checked today</span></span><span class="mbtn">Check for Updates…</span></div>
+            </div>
+            <p class="group-title">Automatic updates</p>
+            <div class="group">
+              <div class="row"><span>Check for updates automatically</span><span class="switch on"></span></div>
+              <div class="row"><span>Download and install updates automatically</span><span class="switch"></span></div>
+            </div>
+            <p class="group-title">What&rsquo;s New</p>
+            <div class="group">
+              <div class="row"><span>Version 1.0.0</span><span class="muted">Installed</span></div>
+            </div>
+          </div>
           <div class="pane about" data-pane="about" hidden>
             <img src="assets/icon.svg" alt="" width="72" height="72">
             <p class="about-name">Clippy</p>
@@ -230,7 +245,7 @@
       <div class="vault" aria-hidden="true">
         <div class="vault-path">~/Library/Application Support/Clippy</div>
         <div class="vault-files">
-          <span>index.json</span><span>Blobs/</span><span class="dim">no network</span><span class="dim">no account</span>
+          <span>index.json</span><span>Blobs/</span><span class="dim">no tracking</span><span class="dim">no account</span>
         </div>
         <div class="vault-lock">
           <svg viewBox="0 0 48 48" width="64" height="64"><rect x="9" y="21" width="30" height="21" rx="5" fill="#1F64E0"/><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#1F64E0" stroke-width="4"/><circle cx="24" cy="31" r="3" fill="#fff"/></svg>
@@ -239,7 +254,7 @@
       <div class="split-copy">
         <h2>Your clipboard stays on this Mac</h2>
         <ul class="ticks">
-          <li>No account, no sync and no network requests.</li>
+          <li>No account, no sync, no tracking. The only network request is the daily update check, which you can turn off.</li>
           <li>History is a folder in your Library you can open, back up or delete.</li>
           <li>Copies that password managers mark as confidential are skipped.</li>
           <li>One click in Settings clears everything.</li>

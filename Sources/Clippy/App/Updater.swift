@@ -32,15 +32,50 @@ final class UpdaterManager: ObservableObject {
         controller.checkForUpdates(nil)
     }
 
+    // Sparkle keeps these two choices in the app's user defaults under the
+    // keys below. Builds without the updater read and write the same keys, so
+    // the Settings toggles always work and carry over to a release build.
+    static let checksKey = "SUEnableAutomaticChecks"
+    static let downloadsKey = "SUAutomaticallyUpdate"
+
     var automaticallyChecks: Bool {
-        get { controller.updater.automaticallyChecksForUpdates }
-        set { controller.updater.automaticallyChecksForUpdates = newValue; objectWillChange.send() }
+        get {
+            if isConfigured { return controller.updater.automaticallyChecksForUpdates }
+            return Self.storedBool(Self.checksKey, default: true)
+        }
+        set {
+            if isConfigured { controller.updater.automaticallyChecksForUpdates = newValue }
+            else { UserDefaults.standard.set(newValue, forKey: Self.checksKey) }
+            objectWillChange.send()
+        }
     }
 
     var automaticallyDownloads: Bool {
-        get { controller.updater.automaticallyDownloadsUpdates }
-        set { controller.updater.automaticallyDownloadsUpdates = newValue; objectWillChange.send() }
+        get {
+            if isConfigured { return controller.updater.automaticallyDownloadsUpdates }
+            return Self.storedBool(Self.downloadsKey, default: false)
+        }
+        set {
+            if isConfigured { controller.updater.automaticallyDownloadsUpdates = newValue }
+            else { UserDefaults.standard.set(newValue, forKey: Self.downloadsKey) }
+            objectWillChange.send()
+        }
     }
 
-    var lastCheck: Date? { controller.updater.lastUpdateCheckDate }
+    var lastCheck: Date? { isConfigured ? controller.updater.lastUpdateCheckDate : nil }
+
+    static var currentVersion: String {
+        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "dev"
+    }
+
+    static var currentBuild: String {
+        Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+    }
+
+    /// User defaults first, then Info.plist, then the fallback.
+    static func storedBool(_ key: String, default fallback: Bool, defaults: UserDefaults = .standard) -> Bool {
+        if let v = defaults.object(forKey: key) as? Bool { return v }
+        if let v = Bundle.main.infoDictionary?[key] as? Bool { return v }
+        return fallback
+    }
 }
