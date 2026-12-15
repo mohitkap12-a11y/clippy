@@ -16,7 +16,12 @@ Requires macOS 14+. Accessibility access is needed to paste into other apps, fin
 swift build                 # debug
 swift test                  # 40 XCTest cases: capture, storage, limits, paste, popup model, keys
 ./scripts/build-app.sh      # build/Clippy.app + build/Clippy.dmg (universal)
+ARCHS=arm64 ./scripts/build-app.sh   # Apple silicon only, faster
 ```
+
+## Release notes
+
+Add a `## <version>` section to `CHANGELOG.md` before tagging. It becomes the GitHub release body and the notes shown in Clippy's update window (`scripts/release-notes.sh` converts it).
 
 CI runs `swift test` on every push before building.
 

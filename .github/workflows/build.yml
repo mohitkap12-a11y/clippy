@@ -68,4 +68,5 @@ jobs:
           FILES=(build/Clippy.dmg)
           [[ -f build/appcast.xml ]] && FILES+=(build/appcast.xml)
           gh release create "$GITHUB_REF_NAME" "${FILES[@]}" \
-            --title "Clippy $GITHUB_REF_NAME" --generate-notes
+            --title "Clippy $GITHUB_REF_NAME" \
+            --notes-file <(./scripts/release-notes.sh "${GITHUB_REF_NAME#v}")
