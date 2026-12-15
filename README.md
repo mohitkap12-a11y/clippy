@@ -12,7 +12,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/assets/readme/popup.jpg" width="420" alt="The Clippy popup listing recent copies: text, a screenshot, a link, a PDF, a colour and a command">
+  <img src="docs/assets/readme/popup-light.png" width="380" alt="Clippy in light mode, listing recent copies: links, a group of 4 images from Finder and a command">
+  &nbsp;
+  <img src="docs/assets/readme/popup-dark.png" width="380" alt="Clippy in dark mode with the same list">
 </p>
 
 Copy as usual. Press **⇧⌘V** and Clippy opens right at your text cursor with everything you've copied: text, images, files, links, colours and more. Pick one and press **↩** to paste it.
