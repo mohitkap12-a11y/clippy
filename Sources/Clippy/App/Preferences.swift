@@ -82,7 +82,7 @@ enum Prefs {
             PrefKey.ignoreConfidential: true,
             PrefKey.appearance: AppearanceMode.system.rawValue,
             PrefKey.copySoundEnabled: true,
-            PrefKey.copySound: CopySound.marimba.rawValue,
+            PrefKey.copySound: CopySound.pluck.rawValue,
             PrefKey.copySoundVolume: 0.4,
         ])
     }
@@ -99,7 +99,7 @@ enum Prefs {
     static var appearance: AppearanceMode { AppearanceMode(rawValue: d.string(forKey: PrefKey.appearance) ?? "") ?? .system }
     static var ignoreConfidential: Bool { d.bool(forKey: PrefKey.ignoreConfidential) }
     static var copySoundEnabled: Bool { d.bool(forKey: PrefKey.copySoundEnabled) }
-    static var copySound: CopySound { CopySound(rawValue: d.string(forKey: PrefKey.copySound) ?? "") ?? .marimba }
+    static var copySound: CopySound { CopySound(rawValue: d.string(forKey: PrefKey.copySound) ?? "") ?? .pluck }
     static var copySoundVolume: Float { d.float(forKey: PrefKey.copySoundVolume) }
 
     static var shortcutDisplay: String {

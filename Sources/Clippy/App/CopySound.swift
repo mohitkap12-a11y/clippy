@@ -4,7 +4,7 @@ import AppKit
 /// at launch (a few soft sine tones with a gentle fade), so there are no audio
 /// files to ship and every sound stays well below a normal alert's loudness.
 enum CopySound: String, CaseIterable, Identifiable {
-    case marimba, pop, pluck, bubble, kalimba
+    case pluck, marimba, pop, bubble, kalimba
     var id: String { rawValue }
 
     var title: String {

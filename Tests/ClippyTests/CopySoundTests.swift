@@ -29,6 +29,6 @@ final class CopySoundTests: XCTestCase {
     func testDefaults() {
         Prefs.registerDefaults()
         XCTAssertTrue(UserDefaults.standard.object(forKey: PrefKey.copySoundEnabled) as? Bool ?? false)
-        XCTAssertEqual(CopySound(rawValue: "nope") ?? .marimba, .marimba)
+        XCTAssertEqual(CopySound(rawValue: "nope") ?? .pluck, .pluck)
     }
 }
