@@ -40,7 +40,7 @@ jobs:
           if gh release download --repo "$GITHUB_REPOSITORY" --pattern 'Clippy.dmg' --dir _site/download 2>/dev/null; then
             echo "Bundled latest release DMG"
           else
-            echo "No release yet; download link will 404 until v1.0.0 is tagged"
+            echo "No release with Clippy.dmg yet; /download/Clippy.dmg will 404"
           fi
           # Sparkle update feed, read by installed copies of Clippy.
           if gh release download --repo "$GITHUB_REPOSITORY" --pattern 'appcast.xml' --dir _site 2>/dev/null; then
