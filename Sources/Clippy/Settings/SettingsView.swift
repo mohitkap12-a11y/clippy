@@ -66,7 +66,7 @@ private struct GeneralSettings: View {
     @AppStorage(PrefKey.paused) private var paused = false
     @AppStorage(PrefKey.appearance) private var appearance: AppearanceMode = .system
     @AppStorage(PrefKey.copySoundEnabled) private var copySoundEnabled = true
-    @AppStorage(PrefKey.copySound) private var copySound: CopySound = .chime
+    @AppStorage(PrefKey.copySound) private var copySound: CopySound = .marimba
     @AppStorage(PrefKey.copySoundVolume) private var copySoundVolume = 0.4
     @State private var launchAtLogin = LoginItem.isEnabled
 

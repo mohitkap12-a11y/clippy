@@ -4,16 +4,16 @@ import AppKit
 /// at launch (a few soft sine tones with a gentle fade), so there are no audio
 /// files to ship and every sound stays well below a normal alert's loudness.
 enum CopySound: String, CaseIterable, Identifiable {
-    case chime, droplet, pop, glass, marimba
+    case marimba, pop, tap, bubble, kalimba
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .chime: return "Ding-dong"
-        case .droplet: return "Droplet"
-        case .pop: return "Pop"
-        case .glass: return "Glass"
         case .marimba: return "Marimba"
+        case .pop: return "Pop"
+        case .tap: return "Tap"
+        case .bubble: return "Bubble"
+        case .kalimba: return "Kalimba"
         }
     }
 
@@ -29,24 +29,25 @@ enum CopySound: String, CaseIterable, Identifiable {
     }
 
     var notes: [Note] {
-        let bell: [(ratio: Double, level: Double)] = [(1, 1), (2, 0.18), (3, 0.05)]
         let wood: [(ratio: Double, level: Double)] = [(1, 1), (4, 0.08)]
         switch self {
-        case .chime:   // E6 then C6, a soft falling third
-            return [Note(start: 0, frequency: 1318.51, duration: 0.70, amplitude: 1, decay: 0.22, partials: bell),
-                    Note(start: 0.11, frequency: 1046.50, duration: 0.90, amplitude: 0.9, decay: 0.30, partials: bell)]
-        case .droplet:
-            return [Note(start: 0, frequency: 900, glideTo: 1500, glideTime: 0.07, duration: 0.20,
-                         amplitude: 1, decay: 0.055, partials: [(1, 1)])]
-        case .pop:
-            return [Note(start: 0, frequency: 420, glideTo: 760, glideTime: 0.05, duration: 0.14,
-                         amplitude: 1, decay: 0.035, partials: [(1, 1), (2, 0.10)])]
-        case .glass:   // B6 with faint bell-like overtones
-            return [Note(start: 0, frequency: 1975.53, duration: 0.55, amplitude: 1, decay: 0.13,
-                         partials: [(1, 1), (2.76, 0.12), (5.4, 0.04)])]
         case .marimba: // G5 then C6, quick and woody
             return [Note(start: 0, frequency: 783.99, duration: 0.30, amplitude: 1, decay: 0.07, partials: wood),
                     Note(start: 0.075, frequency: 1046.50, duration: 0.35, amplitude: 0.95, decay: 0.09, partials: wood)]
+        case .pop:
+            return [Note(start: 0, frequency: 420, glideTo: 760, glideTime: 0.05, duration: 0.14,
+                         amplitude: 1, decay: 0.035, partials: [(1, 1), (2, 0.10)])]
+        case .tap:     // one soft woody A5
+            return [Note(start: 0, frequency: 880, duration: 0.22, amplitude: 1, decay: 0.05,
+                         partials: [(1, 1), (4, 0.05)])]
+        case .bubble:  // two tiny rising pops
+            return [Note(start: 0, frequency: 480, glideTo: 720, glideTime: 0.04, duration: 0.10,
+                         amplitude: 1, decay: 0.028, partials: [(1, 1)]),
+                    Note(start: 0.07, frequency: 560, glideTo: 840, glideTime: 0.04, duration: 0.10,
+                         amplitude: 0.8, decay: 0.028, partials: [(1, 1)])]
+        case .kalimba: // a gentle plucked E5
+            return [Note(start: 0, frequency: 659.25, duration: 0.40, amplitude: 1, decay: 0.11,
+                         partials: [(1, 1), (2, 0.04), (5.9, 0.03)])]
         }
     }
 

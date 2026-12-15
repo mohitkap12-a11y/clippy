@@ -9,7 +9,7 @@ final class CopySoundTests: XCTestCase {
             let s = sound.samples()
             let seconds = Double(s.count) / CopySound.sampleRate
             XCTAssertGreaterThan(seconds, 0.1, sound.rawValue)
-            XCTAssertLessThanOrEqual(seconds, 1.1, sound.rawValue)
+            XCTAssertLessThanOrEqual(seconds, 0.5, sound.rawValue)
             let peak = s.map { abs($0) }.max() ?? 0
             XCTAssertEqual(peak, 0.6, accuracy: 0.001, sound.rawValue)
             // Starts and ends at silence, so there is no click.
@@ -29,6 +29,6 @@ final class CopySoundTests: XCTestCase {
     func testDefaults() {
         Prefs.registerDefaults()
         XCTAssertTrue(UserDefaults.standard.object(forKey: PrefKey.copySoundEnabled) as? Bool ?? false)
-        XCTAssertEqual(CopySound(rawValue: "nope") ?? .chime, .chime)
+        XCTAssertEqual(CopySound(rawValue: "nope") ?? .marimba, .marimba)
     }
 }
