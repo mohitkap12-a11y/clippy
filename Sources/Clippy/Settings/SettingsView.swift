@@ -96,10 +96,10 @@ private struct GeneralSettings: View {
             Section("Permissions") {
                 AccessibilityRow()
             }
+            UpdatesSection()
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
-        .frame(height: 470)
+        .frame(height: 560)
     }
 }
 
@@ -133,6 +133,40 @@ struct AccessibilityRow: View {
             if now != granted {
                 granted = now
                 HotkeyManager.shared.apply()
+            }
+        }
+    }
+}
+
+private struct UpdatesSection: View {
+    @ObservedObject private var updater = UpdaterManager.shared
+
+    var body: some View {
+        Section("Updates") {
+            if updater.isConfigured {
+                Toggle("Check for updates automatically", isOn: Binding(
+                    get: { updater.automaticallyChecks },
+                    set: { updater.automaticallyChecks = $0 }
+                ))
+                Toggle("Download and install updates automatically", isOn: Binding(
+                    get: { updater.automaticallyDownloads },
+                    set: { updater.automaticallyDownloads = $0 }
+                ))
+                .disabled(!updater.automaticallyChecks)
+                HStack {
+                    if let last = updater.lastCheck {
+                        Text("Last checked \(last.formatted(.relative(presentation: .named)))")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Check for Updates…") { updater.checkForUpdates() }
+                        .disabled(!updater.canCheckForUpdates)
+                }
+            } else {
+                Text("Updates are off in this build. Release builds check for updates automatically.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
     }

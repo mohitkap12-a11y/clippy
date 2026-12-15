@@ -42,6 +42,12 @@ jobs:
           else
             echo "No release yet; download link will 404 until v1.0.0 is tagged"
           fi
+          # Sparkle update feed, read by installed copies of Clippy.
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern 'appcast.xml' --dir _site 2>/dev/null; then
+            echo "Published appcast.xml"
+          else
+            echo "Latest release has no appcast.xml (SPARKLE_PRIVATE_KEY not set when it was built)"
+          fi
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

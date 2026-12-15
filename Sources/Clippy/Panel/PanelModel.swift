@@ -7,10 +7,11 @@ final class PanelModel: ObservableObject {
     @Published var selection: UUID?
     @Published var focusToken = 0
 
-    private let store = HistoryStore.shared
+    private let store: HistoryStore
     private var cancellables = Set<AnyCancellable>()
 
-    init() {
+    init(store: HistoryStore = .shared) {
+        self.store = store
         // Keep a valid highlight when the list changes under the user.
         Publishers.CombineLatest3($query, $filter, store.$items)
             .receive(on: RunLoop.main)

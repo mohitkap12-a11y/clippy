@@ -6,7 +6,10 @@
 #   APPLE_ID            Apple ID email used for notarization
 #   APPLE_TEAM_ID       10-character team ID
 #   APPLE_APP_PASSWORD  app-specific password from appleid.apple.com
+#   SPARKLE_PUBLIC_KEY  EdDSA public key for auto-updates (scripts/sparkle-keys.sh)
+#   SPARKLE_PRIVATE_KEY EdDSA private key; when set, also writes build/appcast.xml
 # Without SIGN_IDENTITY the app is ad-hoc signed (fine for local use).
+# Without SPARKLE_PUBLIC_KEY the app's updater stays switched off.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -22,8 +25,20 @@ echo "==> Compiling"
 swift build -c release --arch arm64 --arch x86_64
 cp .build/apple/Products/Release/Clippy "$APP/Contents/MacOS/Clippy"
 
+echo "==> Sparkle.framework"
+SPARKLE_FW=$(find .build/artifacts -type d -path "*macos-arm64_x86_64/Sparkle.framework" | head -1)
+[[ -d "$SPARKLE_FW" ]] || { echo "Sparkle.framework not found in .build/artifacts"; exit 1; }
+mkdir -p "$APP/Contents/Frameworks"
+ditto "$SPARKLE_FW" "$APP/Contents/Frameworks/Sparkle.framework"
+if ! otool -l "$APP/Contents/MacOS/Clippy" | grep -q "@executable_path/../Frameworks"; then
+  install_name_tool -add_rpath "@executable_path/../Frameworks" "$APP/Contents/MacOS/Clippy"
+fi
+SPARKLE_BIN=$(dirname "$(find .build/artifacts -type f -name sign_update | head -1)")
+
 echo "==> Info.plist"
-sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" Resources/Info.plist > "$APP/Contents/Info.plist"
+sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" \
+    -e "s|__SPARKLE_PUBLIC_KEY__|${SPARKLE_PUBLIC_KEY:-}|" \
+    Resources/Info.plist > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 
 echo "==> Icon"
@@ -36,13 +51,19 @@ done
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
 echo "==> Signing"
+FW="$APP/Contents/Frameworks/Sparkle.framework"
 if [[ -n "${SIGN_IDENTITY:-}" ]]; then
-  codesign --force --options runtime --timestamp \
-    --entitlements Resources/Clippy.entitlements \
-    --sign "$SIGN_IDENTITY" "$APP"
+  # Inside-out, as Sparkle's docs describe for Developer ID apps.
+  SIGN=(codesign --force --options runtime --timestamp --sign "$SIGN_IDENTITY")
+  "${SIGN[@]}" "$FW/Versions/B/XPCServices/Installer.xpc"
+  "${SIGN[@]}" --preserve-metadata=entitlements "$FW/Versions/B/XPCServices/Downloader.xpc"
+  "${SIGN[@]}" "$FW/Versions/B/Autoupdate"
+  "${SIGN[@]}" "$FW/Versions/B/Updater.app"
+  "${SIGN[@]}" "$FW"
+  "${SIGN[@]}" --entitlements Resources/Clippy.entitlements "$APP"
 else
   echo "    SIGN_IDENTITY not set: ad-hoc signing"
-  codesign --force --sign - "$APP"
+  codesign --force --deep --sign - "$APP"
 fi
 codesign --verify --deep --strict --verbose=2 "$APP"
 
@@ -65,6 +86,35 @@ if [[ -n "${SIGN_IDENTITY:-}" && -n "${APPLE_ID:-}" && -n "${APPLE_TEAM_ID:-}" &
   xcrun stapler validate "$OUT/Clippy.dmg"
 else
   echo "    Notarization skipped (credentials not set)"
+fi
+
+if [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+  echo "==> Appcast"
+  KEYFILE=$(mktemp)
+  trap 'rm -f "$KEYFILE"' EXIT
+  printf '%s' "$SPARKLE_PRIVATE_KEY" > "$KEYFILE"
+  # Prints: sparkle:edSignature="..." length="..."
+  SIG_ATTRS=$("$SPARKLE_BIN/sign_update" --ed-key-file "$KEYFILE" "$OUT/Clippy.dmg")
+  DOWNLOAD_URL="${DOWNLOAD_URL:-https://mohitkap12-a11y.github.io/clippy/download/Clippy.dmg}"
+  PUB_DATE=$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")
+  cat > "$OUT/appcast.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Clippy</title>
+    <link>https://mohitkap12-a11y.github.io/clippy/appcast.xml</link>
+    <item>
+      <title>Clippy $VERSION</title>
+      <pubDate>$PUB_DATE</pubDate>
+      <sparkle:version>$BUILD_NUMBER</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <enclosure url="$DOWNLOAD_URL" type="application/octet-stream" $SIG_ATTRS />
+    </item>
+  </channel>
+</rss>
+XML
+  echo "    wrote $OUT/appcast.xml"
 fi
 
 echo "==> Done: $OUT/Clippy.dmg"

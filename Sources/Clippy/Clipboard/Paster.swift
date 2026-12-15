@@ -5,8 +5,10 @@ enum Paster {
     /// Marks the ⌘V events Clippy posts, so the ⌘V interceptor lets them through.
     static let syntheticMarker: Int64 = 0x434C_5059 // "CLPY"
 
-    static func copy(_ item: ClipItem, plainText: Bool) {
-        let pb = NSPasteboard.general
+    static func copy(
+        _ item: ClipItem, plainText: Bool,
+        to pb: NSPasteboard = .general, store: HistoryStore = .shared
+    ) {
         pb.clearContents()
 
         if plainText || item.entries.isEmpty, let text = item.plainText {
@@ -14,7 +16,7 @@ enum Paster {
             return
         }
 
-        let pbItems: [NSPasteboardItem] = HistoryStore.shared.entries(for: item).compactMap { reps in
+        let pbItems: [NSPasteboardItem] = store.entries(for: item).compactMap { reps in
             guard !reps.isEmpty else { return nil }
             let pbItem = NSPasteboardItem()
             for (type, data) in reps { pbItem.setData(data, forType: type) }

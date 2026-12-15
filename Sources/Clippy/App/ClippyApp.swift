@@ -24,6 +24,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         _ = HistoryStore.shared
         ClipboardMonitor.shared.start()
         HotkeyManager.shared.apply()
+        _ = UpdaterManager.shared
 
         let defaults = UserDefaults.standard
         if !defaults.bool(forKey: PrefKey.didOnboard) {
@@ -64,6 +65,9 @@ struct MenuBarContent: View {
         Toggle("Pause Capture", isOn: $paused)
         Button("Clear History") { store.clear(keepPinned: true) }
         Divider()
+        if UpdaterManager.shared.isConfigured {
+            Button("Check for Updates…") { UpdaterManager.shared.checkForUpdates() }
+        }
         Button("Settings…") { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
         Button("Quit Clippy") { NSApp.terminate(nil) }

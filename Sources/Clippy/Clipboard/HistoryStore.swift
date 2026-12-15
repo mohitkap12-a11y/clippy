@@ -14,13 +14,25 @@ final class HistoryStore: ObservableObject {
     private let thumbCache = NSCache<NSString, NSImage>()
     private var trimTimer: Timer?
 
-    private init() {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+    /// Item limit and age limit in days (0 = keep forever). Read from
+    /// Settings by default; tests set their own.
+    var limits: () -> (maxItems: Int, retentionDays: Int) = { (Prefs.maxItems, Prefs.retentionDays) }
+
+    static var defaultBaseURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Clippy", isDirectory: true)
+    }
+
+    private convenience init() {
+        self.init(baseURL: Self.defaultBaseURL, autoTrim: true)
+    }
+
+    init(baseURL base: URL, autoTrim: Bool = false) {
         indexURL = base.appendingPathComponent("index.json")
         blobsURL = base.appendingPathComponent("Blobs", isDirectory: true)
         try? FileManager.default.createDirectory(at: blobsURL, withIntermediateDirectories: true)
         load()
+        guard autoTrim else { return }
         trim()
         trimTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             self?.trim()
@@ -110,10 +122,9 @@ final class HistoryStore: ObservableObject {
     }
 
     /// Applies the item limit and the age limit. Pinned items are never removed.
-    func trim() {
-        let maxItems = Prefs.maxItems
-        let days = Prefs.retentionDays
-        let cutoff: Date? = days > 0 ? Date().addingTimeInterval(-Double(days) * 86_400) : nil
+    func trim(now: Date = Date()) {
+        let (maxItems, days) = limits()
+        let cutoff: Date? = days > 0 ? now.addingTimeInterval(-Double(days) * 86_400) : nil
 
         var kept: [ClipItem] = []
         var removed: [ClipItem] = []
