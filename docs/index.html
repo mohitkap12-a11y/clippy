@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="soft">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Clippy: clipboard history for Mac</title>
+  <meta name="description" content="Clippy keeps everything you copy on your Mac: text, images, files and links. Press ⇧⌘V, pick an item, press Return to paste. Free for macOS 14 and later.">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#0E4FC4">
+  <meta property="og:title" content="Clippy: clipboard history for Mac">
+  <meta property="og:description" content="Everything you copy, one shortcut away. Press ⇧⌘V, pick, press Return.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="assets/icon-256.png">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/icon-256.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav" id="top">
+  <div class="wrap nav-row">
+    <a class="brand" href="#top" aria-label="Clippy home">
+      <img src="assets/icon.svg" alt="" width="28" height="28">
+      <span>Clippy</span>
+    </a>
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#features">Features</a>
+      <a href="#shortcuts">Shortcuts</a>
+      <a href="#settings">Settings</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="download/Clippy.dmg">Download</a>
+  </div>
+</header>
+
+<main id="main">
+
+  <!-- HERO -->
+  <section class="hero" data-enter>
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">Clippy for macOS</p>
+        <h1>Clipboard history for your Mac, one shortcut away</h1>
+        <p class="lede">Press <kbd>⇧⌘V</kbd> to see everything you copied: text, images, files and links. Pick one and press <kbd>↩</kbd>. It pastes right where you were typing.</p>
+        <div class="actions">
+          <a class="btn btn-primary" href="download/Clippy.dmg">
+            <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v9m0 0L4.5 6.5M8 10l3.5-3.5M2 13h12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            Download for Mac
+          </a>
+          <a class="btn btn-ghost" href="#shortcuts">See the shortcuts</a>
+        </div>
+        <p class="facts">Free · macOS 14 Sonoma or later · Apple silicon and Intel</p>
+      </div>
+
+      <div class="stage" aria-label="Interactive Clippy demo">
+        <div class="desk">
+          <div class="doc">
+            <div class="doc-bar"><i></i><i></i><i></i><span>Notes</span></div>
+            <div class="doc-body">
+              <p class="doc-title">Launch checklist</p>
+              <p>Send the venue update to the team:</p>
+              <p class="doc-line"><span id="pasteTarget"></span><span class="caret"></span></p>
+            </div>
+          </div>
+
+          <div class="popup" id="demo" tabindex="0" role="listbox" aria-label="Clipboard history demo. Use the arrow keys and Return.">
+            <div class="pop-search">
+              <svg width="13" height="13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m11 11 3.5 3.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <span>Search clipboard</span>
+            </div>
+            <div class="pop-filters"><b>All</b><span>Text</span><span>Images</span><span>Files</span><span>Links</span></div>
+            <ul class="pop-list" id="demoList"></ul>
+            <div class="pop-foot"><span><kbd>↩</kbd> Paste</span><span><kbd>⇧↩</kbd> Plain text</span><span><kbd>⌘P</kbd> Pin</span><span><kbd>esc</kbd> Close</span></div>
+          </div>
+        </div>
+        <p class="stage-hint" aria-hidden="true">Try it: <kbd>↑</kbd> <kbd>↓</kbd> then <kbd>↩</kbd>, or double-click a row</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FEATURES -->
+  <section id="features" class="band-light" style="--h:1">
+    <div class="wrap">
+      <h2>Copies of every kind, kept in order</h2>
+      <p class="sub">Clippy records every copy the moment it happens and pastes it back exactly as it was.</p>
+      <div class="cards">
+        <article class="card">
+          <div class="frag frag-text"><span class="ft-b">Quarterly review</span><span class="ft-i">notes, draft 2</span></div>
+          <h3>Text and rich text</h3>
+          <p>Formatting comes back as you copied it. <kbd>⇧↩</kbd> pastes plain text.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-images"><i class="ph a"></i><i class="ph b"></i><i class="ph c"></i></div>
+          <h3>Images</h3>
+          <p>Screenshots and copied pictures show as thumbnails you recognise at a glance.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-files"><span class="file pdf">PDF</span><span class="file zip">ZIP</span><span class="file keyf">KEY</span></div>
+          <h3>Files</h3>
+          <p>Copy files in Finder, paste them later into Mail or another folder.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-links"><span class="swatch"></span><span class="url">developer.apple.com</span></div>
+          <h3>Links and colours</h3>
+          <p>Links show their site. Hex colours show a swatch.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-pins"><span><b class="pin" aria-hidden="true"></b> Shipping address</span><span><b class="pin" aria-hidden="true"></b> Standup template</span></div>
+          <h3>Pins</h3>
+          <p>Keep snippets you paste every week at the top. Pins never expire.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-search"><span class="q">invoice<span class="caret"></span></span><span class="hit">Invoice #2041 sent</span></div>
+          <h3>Search and filters</h3>
+          <p>Type to filter. <kbd>⇥</kbd> switches between Text, Images, Files and Links.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- SHORTCUTS -->
+  <section id="shortcuts" class="band-dark" style="--h:1">
+    <div class="wrap">
+      <h2>Three keys from copy to paste</h2>
+      <div class="keyflow" aria-label="Shift Command V, then arrow down, then Return">
+        <div class="step"><div class="keys"><span class="key">⇧</span><span class="key">⌘</span><span class="key">V</span></div><p>Open Clippy at your text cursor</p></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><div class="keys"><span class="key">↓</span></div><p>Move to the item you want</p></div>
+        <div class="arrow" aria-hidden="true"></div>
+        <div class="step"><div class="keys"><span class="key key-wide">↩</span></div><p>Paste it and close</p></div>
+      </div>
+      <div class="shortcut-grid">
+        <dl>
+          <div><dt><kbd>⌘1</kbd> – <kbd>⌘9</kbd></dt><dd>Paste item 1 to 9</dd></div>
+          <div><dt><kbd>⌘P</kbd></dt><dd>Pin or unpin</dd></div>
+          <div><dt><kbd>⌘⌫</kbd></dt><dd>Delete an item</dd></div>
+          <div><dt><kbd>esc</kbd></dt><dd>Close without pasting</dd></div>
+        </dl>
+        <div class="cmdv">
+          <h3>Rather use <kbd>⌘V</kbd>?</h3>
+          <p>Turn on ⌘V mode in Settings. The first <kbd>⌘V</kbd> opens Clippy with your latest copy highlighted, a second <kbd>⌘V</kbd> pastes it. Any shortcut you record works too.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="settings" class="band-light" style="--h:1">
+    <div class="wrap split">
+      <div class="split-copy">
+        <h2>Settings that fit on one screen</h2>
+        <p>Choose your shortcut, how many items to keep (50 to 1,000) and for how long. Launch at login, hide the menu bar icon, or pause capture while you copy something private.</p>
+        <ul class="ticks">
+          <li>Opens at your text cursor, the pointer or screen centre</li>
+          <li>Paste directly, or only copy to the clipboard</li>
+          <li>Clear unpinned items or everything</li>
+        </ul>
+      </div>
+      <div class="win" id="settingsWin">
+        <div class="win-bar"><i></i><i></i><i></i><span>Clippy Settings</span></div>
+        <div class="win-tabs" role="tablist" aria-label="Settings tabs">
+          <button role="tab" aria-selected="true" data-tab="general"><span class="ti">⚙︎</span>General</button>
+          <button role="tab" aria-selected="false" data-tab="shortcut"><span class="ti">⌘</span>Shortcut</button>
+          <button role="tab" aria-selected="false" data-tab="history"><span class="ti">↺</span>History</button>
+          <button role="tab" aria-selected="false" data-tab="about"><span class="ti">ⓘ</span>About</button>
+        </div>
+        <div class="win-body">
+          <div class="pane" data-pane="general">
+            <div class="group">
+              <div class="row"><span>Launch Clippy at login</span><span class="switch on"></span></div>
+              <div class="row"><span>Show icon in menu bar</span><span class="switch on"></span></div>
+              <div class="row"><span>Pause clipboard capture</span><span class="switch"></span></div>
+            </div>
+            <p class="group-title">Pasting</p>
+            <div class="group">
+              <div class="row"><span>Paste straight into the active app</span><span class="switch on"></span></div>
+              <div class="row"><span>Open the popup at</span><span class="select">Text cursor</span></div>
+            </div>
+            <div class="group">
+              <div class="row"><span class="ok">✓ Accessibility access granted</span></div>
+            </div>
+          </div>
+          <div class="pane" data-pane="shortcut" hidden>
+            <div class="group">
+              <div class="row"><span><span class="radio on"></span> A keyboard shortcut</span></div>
+              <div class="row"><span><span class="radio"></span> ⌘V, replacing normal paste</span></div>
+              <div class="row"><span>Shortcut</span><span class="rec">⇧⌘V</span></div>
+            </div>
+            <p class="group-title">In the popup</p>
+            <div class="group">
+              <div class="row"><span>Paste</span><span class="muted">↩ or double-click</span></div>
+              <div class="row"><span>Paste as plain text</span><span class="muted">⇧↩</span></div>
+              <div class="row"><span>Pin or unpin</span><span class="muted">⌘P</span></div>
+            </div>
+          </div>
+          <div class="pane" data-pane="history" hidden>
+            <p class="group-title">Keep</p>
+            <div class="group">
+              <div class="row"><span>Up to</span><span class="select">200 items</span></div>
+              <div class="row"><span>Delete items older than</span><span class="select">1 month</span></div>
+              <div class="row"><span>Skip passwords and confidential copies</span><span class="switch on"></span></div>
+            </div>
+            <div class="group">
+              <div class="row"><span>Items</span><span class="muted">184 (6 pinned)</span></div>
+              <div class="row"><span>Disk use</span><span class="muted">38.2 MB</span></div>
+              <div class="row"><span class="muted small">Pinned items are never deleted automatically.</span><span class="danger">Clear History…</span></div>
+            </div>
+          </div>
+          <div class="pane about" data-pane="about" hidden>
+            <img src="assets/icon.svg" alt="" width="72" height="72">
+            <p class="about-name">Clippy</p>
+            <p class="muted">Version 1.0.0</p>
+            <p class="muted">Clipboard history for your Mac. Everything stays on this Mac.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIVACY -->
+  <section id="privacy" class="band-tint" style="--h:1">
+    <div class="wrap split split-rev">
+      <div class="vault" aria-hidden="true">
+        <div class="vault-path">~/Library/Application Support/Clippy</div>
+        <div class="vault-files">
+          <span>index.json</span><span>Blobs/</span><span class="dim">no network</span><span class="dim">no account</span>
+        </div>
+        <div class="vault-lock">
+          <svg viewBox="0 0 48 48" width="64" height="64"><rect x="9" y="21" width="30" height="21" rx="5" fill="#1F64E0"/><path d="M16 21v-6a8 8 0 0 1 16 0v6" fill="none" stroke="#1F64E0" stroke-width="4"/><circle cx="24" cy="31" r="3" fill="#fff"/></svg>
+        </div>
+      </div>
+      <div class="split-copy">
+        <h2>Your clipboard stays on this Mac</h2>
+        <ul class="ticks">
+          <li>No account, no sync and no network requests.</li>
+          <li>History is a folder in your Library you can open, back up or delete.</li>
+          <li>Copies that password managers mark as confidential are skipped.</li>
+          <li>One click in Settings clears everything.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section id="faq" class="band-light" style="--h:1">
+    <div class="wrap faq-wrap">
+      <h2>Questions before you install</h2>
+      <div class="faq">
+        <details>
+          <summary>Why does Clippy ask for Accessibility access?</summary>
+          <p>To press ⌘V for you in the app you were using, to find your text cursor, and for ⌘V mode. Without it Clippy still records history and copies items; you paste with ⌘V yourself.</p>
+        </details>
+        <details>
+          <summary>Does normal ⌘V still work?</summary>
+          <p>Yes. By default Clippy opens with ⇧⌘V and leaves ⌘V alone. ⌘V mode is opt-in and can be turned off any time.</p>
+        </details>
+        <details>
+          <summary>Which kinds of copies does it keep?</summary>
+          <p>All of them. Clippy saves every representation on the clipboard, so text, rich text, images, files, links, colours and app-specific data paste back exactly.</p>
+        </details>
+        <details>
+          <summary>How do I open Settings with the menu bar icon hidden?</summary>
+          <p>Open Clippy from Applications or Spotlight again, or press ⌘, inside the popup.</p>
+        </details>
+        <details>
+          <summary>How do I uninstall it?</summary>
+          <p>Quit Clippy from its menu, drag it from Applications to the Bin, then delete ~/Library/Application Support/Clippy.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLOSE -->
+  <section id="download" class="band-dark close" style="--h:1">
+    <div class="wrap close-wrap">
+      <img class="close-icon" src="assets/icon.svg" alt="Clippy app icon" width="112" height="112">
+      <h2>Download Clippy for your Mac</h2>
+      <p class="sub">Free. Needs macOS 14 Sonoma or later. Signed and notarized by Apple.</p>
+      <a class="btn btn-primary btn-lg" href="download/Clippy.dmg">Download Clippy.dmg</a>
+      <ol class="install">
+        <li><b>1</b>Open the DMG and drag Clippy to Applications</li>
+        <li><b>2</b>Open Clippy and allow Accessibility access</li>
+        <li><b>3</b>Copy something, then press ⇧⌘V</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap foot-row">
+    <span class="brand small"><img src="assets/icon.svg" alt="" width="20" height="20"> Clippy</span>
+    <nav aria-label="Footer">
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+    </nav>
+    <span class="muted">© 2026 Clippy. Not affiliated with Apple or Microsoft.</span>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
