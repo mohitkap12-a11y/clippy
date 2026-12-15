@@ -128,10 +128,11 @@ private struct GeneralSettings: View {
             }
             Section("Permissions") {
                 AccessibilityRow()
+                FullDiskAccessRow()
             }
         }
         .formStyle(.grouped)
-        .frame(height: 620)
+        .frame(height: 690)
     }
 }
 
@@ -167,6 +168,33 @@ struct AccessibilityRow: View {
                 HotkeyManager.shared.apply()
             }
         }
+    }
+}
+
+struct FullDiskAccessRow: View {
+    @State private var granted = Permissions.fullDiskAccessGranted
+    private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(systemName: granted ? "checkmark.seal.fill" : "folder.badge.questionmark")
+                .font(.system(size: 20))
+                .foregroundStyle(granted ? Color.green : Color.secondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Full Disk Access (optional)")
+                Text(granted
+                     ? "Granted. Files from any folder show real previews, with no prompts."
+                     : "Grant once to see previews of files from Desktop, Documents, Downloads and iCloud Drive without a prompt for each folder. Without it, those files show their type icon and nothing asks.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer()
+            if !granted {
+                Button("Open Settings…") { Permissions.openFullDiskAccessSettings() }
+            }
+        }
+        .onReceive(timer) { _ in granted = Permissions.fullDiskAccessGranted }
     }
 }
 

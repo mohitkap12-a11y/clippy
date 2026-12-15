@@ -1,5 +1,6 @@
 import AppKit
 import CryptoKit
+import UniformTypeIdentifiers
 
 struct CapturedClip {
     var kind: ClipKind
@@ -69,7 +70,8 @@ enum ClipCapture {
         if !fileURLs.isEmpty {
             clip.kind = .file
             clip.plainText = fileURLs.map(\.path).joined(separator: "\n")
-            clip.thumbnail = fileThumbnail(fileURLs[0])
+            let canRead = Permissions.fullDiskAccessGranted
+            clip.thumbnail = fileThumbnail(fileURLs[0], canReadProtected: canRead)
             if fileURLs.count == 1 {
                 clip.title = fileURLs[0].lastPathComponent
                 clip.detail = (fileURLs[0].deletingLastPathComponent().path as NSString).abbreviatingWithTildeInPath
@@ -78,7 +80,7 @@ enum ClipCapture {
                 clip.title = "\(fileURLs.count) \(allImages ? "images" : "files")"
                 clip.detail = fileURLs.map(\.lastPathComponent).joined(separator: ", ")
                 clip.childTitles = fileURLs.map(\.lastPathComponent)
-                clip.childThumbnails = fileURLs.prefix(maxChildThumbnails).map { fileThumbnail($0) }
+                clip.childThumbnails = fileURLs.prefix(maxChildThumbnails).map { fileThumbnail($0, canReadProtected: canRead) }
             }
         } else if images.count > 1 {
             clip.kind = .image
@@ -165,7 +167,16 @@ enum ClipCapture {
             && (s.hasPrefix("#") || s.rangeOfCharacter(from: CharacterSet(charactersIn: "abcdefABCDEF")) != nil)
     }
 
-    private static func fileThumbnail(_ url: URL) -> NSImage {
+    /// Without Full Disk Access, files in privacy-protected folders get their
+    /// file-type icon, read from the name alone, so copying never triggers a
+    /// "Clippy wants to access…" prompt. With it, real previews everywhere.
+    static func fileThumbnail(_ url: URL, canReadProtected: Bool = Permissions.fullDiskAccessGranted) -> NSImage {
+        if !canReadProtected, Permissions.isPrivacyProtected(url) {
+            let type = UTType(filenameExtension: url.pathExtension) ?? (url.hasDirectoryPath ? .folder : .data)
+            let icon = NSWorkspace.shared.icon(for: type)
+            icon.size = NSSize(width: 128, height: 128)
+            return icon.thumbnail(maxSide: 128)
+        }
         if imageExtensions.contains(url.pathExtension.lowercased()),
            let size = (try? url.resourceValues(forKeys: [.fileSizeKey]))?.fileSize, size < 30_000_000,
            let img = NSImage(contentsOf: url) {

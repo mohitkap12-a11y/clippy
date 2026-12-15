@@ -96,4 +96,33 @@ enum Permissions {
             NSWorkspace.shared.open(url)
         }
     }
+
+    /// Full Disk Access has no prompt and no API to ask. The user's TCC
+    /// database can only be opened with it, so a successful open means granted.
+    static var fullDiskAccessGranted: Bool {
+        let probe = FileManager.default.homeDirectoryForCurrentUser
+            .appendingPathComponent("Library/Application Support/com.apple.TCC/TCC.db")
+        guard let handle = try? FileHandle(forReadingFrom: probe) else { return false }
+        try? handle.close()
+        return true
+    }
+
+    static func openFullDiskAccessSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Places where reading a file makes macOS ask "Clippy wants to access…"
+    /// once per folder (Desktop, Documents, Downloads, iCloud Drive, other
+    /// cloud drives, external and network volumes).
+    static func isPrivacyProtected(_ url: URL, home: URL = FileManager.default.homeDirectoryForCurrentUser) -> Bool {
+        let path = url.standardizedFileURL.path
+        if path.hasPrefix("/Volumes/") { return true }
+        let roots = ["Desktop", "Documents", "Downloads", "Library/Mobile Documents", "Library/CloudStorage"]
+        return roots.contains { root in
+            let base = home.appendingPathComponent(root).standardizedFileURL.path
+            return path == base || path.hasPrefix(base + "/")
+        }
+    }
 }

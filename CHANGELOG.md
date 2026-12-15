@@ -11,6 +11,7 @@ window and on the GitHub release. Write for users: what changed for them.
 
 ### Improved
 - Choosing an item from Clippy stays silent, so you only hear copies made in your other apps.
+- Copying files from Desktop, Documents, Downloads or iCloud Drive no longer makes macOS ask for each folder. Those files show their file-type icon; give Clippy **Full Disk Access** in **Settings → General → Permissions** to see real previews everywhere.
 
 ## 1.0.0
 
