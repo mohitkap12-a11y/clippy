@@ -20,6 +20,7 @@ struct SettingsView: View {
                 case .shortcut: ShortcutSettings()
                 case .history: HistorySettings()
                 case .updates: UpdatesSettings()
+                case .support: SupportSettings()
                 case .about: AboutSettings()
                 }
             }
@@ -44,7 +45,7 @@ private struct TabButton: View {
                 Text(tab.title)
                     .font(.system(size: 11, weight: selected ? .semibold : .regular))
             }
-            .frame(width: 76, height: 52)
+            .frame(width: 72, height: 52)
             .foregroundStyle(selected ? Color.accentColor : Color.primary.opacity(0.75))
             .background(
                 RoundedRectangle(cornerRadius: 8, style: .continuous)

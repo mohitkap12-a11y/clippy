@@ -4,7 +4,7 @@ import Combine
 import ServiceManagement
 
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, shortcut, history, updates, about
+    case general, shortcut, history, updates, support, about
     var id: String { rawValue }
 
     var title: String {
@@ -13,6 +13,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcut: return "Shortcut"
         case .history: return "History"
         case .updates: return "Updates"
+        case .support: return "Support"
         case .about: return "About"
         }
     }
@@ -23,6 +24,7 @@ enum SettingsTab: String, CaseIterable, Identifiable {
         case .shortcut: return "command"
         case .history: return "clock.arrow.circlepath"
         case .updates: return "arrow.down.circle"
+        case .support: return "heart"
         case .about: return "info.circle"
         }
     }

@@ -69,6 +69,7 @@ struct MenuBarContent: View {
         if UpdaterManager.shared.isConfigured {
             Button("Check for Updates…") { UpdaterManager.shared.checkForUpdates() }
         }
+        Button("Support Clippy…") { SettingsWindowController.shared.show(tab: .support) }
         Button("Settings…") { SettingsWindowController.shared.show() }
             .keyboardShortcut(",")
         Button("Quit Clippy") { NSApp.terminate(nil) }

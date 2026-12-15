@@ -75,6 +75,17 @@ struct HistoryView: View {
                 .help("Clear search")
             }
             Button {
+                SettingsWindowController.shared.show(tab: .support)
+            } label: {
+                Image(systemName: "heart")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(palette.secondaryText)
+                    .frame(width: 26, height: 26)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .help("Support Clippy")
+            Button {
                 SettingsWindowController.shared.show()
             } label: {
                 Image(systemName: "gearshape")

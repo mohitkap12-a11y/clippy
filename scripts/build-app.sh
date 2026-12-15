@@ -57,6 +57,7 @@ sed -e "s/__VERSION__/$VERSION/" -e "s/__BUILD__/$BUILD_NUMBER/" \
     Resources/Info.plist > "$APP/Contents/Info.plist"
 printf 'APPL????' > "$APP/Contents/PkgInfo"
 cp CHANGELOG.md "$APP/Contents/Resources/CHANGELOG.md"   # Settings → Updates → What's New
+cp -R Resources/Support "$APP/Contents/Resources/Support"   # Settings → Support
 
 echo "==> Icon"
 ICONSET="$OUT/AppIcon.iconset"

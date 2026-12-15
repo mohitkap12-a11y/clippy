@@ -5,6 +5,9 @@ window and on the GitHub release. Write for users: what changed for them.
 
 ## 1.2.0
 
+### New
+- A new **Support** page in Settings, also opened from the ♡ button in Clippy and from the menu bar. Sponsor Clippy, share it with a friend, or try MacPeek, MacPeek Remote and Better Terminal.
+
 ### Improved
 - Copying files from Desktop, Documents, Downloads, iCloud Drive or an external drive no longer makes macOS ask for access to each folder. Those files show their file-type icon instead of a preview.
 - Want real previews everywhere? Turn on **Full Disk Access** once: **Settings → General → Permissions → Open Settings…**
