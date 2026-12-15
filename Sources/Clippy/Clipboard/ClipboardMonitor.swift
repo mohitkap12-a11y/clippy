@@ -11,7 +11,13 @@ final class ClipboardMonitor {
     /// still recorded, but without the copy sound.
     private var ownChangeCount: Int?
 
-    func markOwnWrite(_ changeCount: Int) { ownChangeCount = changeCount }
+    /// Change count of a write that shouldn't be saved at all (transformed text).
+    private var unrecordedChangeCount: Int?
+
+    func markOwnWrite(_ changeCount: Int, record: Bool = true) {
+        ownChangeCount = changeCount
+        unrecordedChangeCount = record ? nil : changeCount
+    }
 
     func start() {
         guard timer == nil else { return }
@@ -30,7 +36,10 @@ final class ClipboardMonitor {
         let pb = NSPasteboard.general
         guard pb.changeCount != lastChangeCount else { return }
         lastChangeCount = pb.changeCount
-        guard !Prefs.paused else { return }
+        guard !Prefs.paused, pb.changeCount != unrecordedChangeCount else { return }
+        // Copies made in an ignored app (password managers...) are never read.
+        if pb.changeCount != ownChangeCount,
+           IgnoredApps.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier) { return }
         if let clip = ClipCapture.capture(pb, ignoreConfidential: Prefs.ignoreConfidential) {
             HistoryStore.shared.add(clip)
             if pb.changeCount != ownChangeCount { CopySoundPlayer.shared.copyRegistered() }

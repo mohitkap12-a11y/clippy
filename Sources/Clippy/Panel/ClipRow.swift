@@ -11,6 +11,10 @@ struct ClipRowActions {
     let toggleExpanded: () -> Void
     let pin: () -> Void
     let delete: () -> Void
+    let pasteText: (String) -> Void
+    let toggleCollection: (UUID) -> Void
+    let newCollection: () -> Void
+    let removeFromCollection: () -> Void
 }
 
 /// One row: a history item, a group of items copied together, or (indented)
@@ -20,6 +24,9 @@ struct ClipRow: View {
     let selected: Bool
     let expanded: Bool
     let palette: PanelPalette
+    var collections: [ClipCollection] = []
+    /// The collection tab the row is shown in, if any.
+    var openCollection: ClipCollection? = nil
     let actions: ClipRowActions
 
     @State private var hovering = false
@@ -76,7 +83,12 @@ struct ClipRow: View {
                     if child == nil, hovering {
                         RowIconButton(symbol: item.pinned ? "pin.slash" : "pin", help: item.pinned ? "Unpin" : "Pin",
                                       palette: palette, action: actions.pin)
-                        RowIconButton(symbol: "xmark.circle", help: "Clear from Clippy (⌘⌫). The original stays where it is.", palette: palette, action: actions.delete)
+                        if let openCollection {
+                            RowIconButton(symbol: "minus.circle", help: "Remove from \(openCollection.name) (⌘⌫)",
+                                          palette: palette, action: actions.removeFromCollection)
+                        } else {
+                            RowIconButton(symbol: "xmark.circle", help: "Clear from Clippy (⌘⌫). The original stays where it is.", palette: palette, action: actions.delete)
+                        }
                     }
                 }
             } else if item.pinned && child == nil {
@@ -124,6 +136,21 @@ struct ClipRow: View {
         if item.plainText != nil, item.kind != .text {
             Button("Paste as Plain Text", action: actions.pastePlain)
         }
+        if child == nil, let text = item.transformableText {
+            Menu("Paste As") {
+                ForEach(TextTransform.Category.allCases) { category in
+                    Section(category.title) {
+                        ForEach(category.transforms) { transform in
+                            let result = transform.apply(text)
+                            Button(transform.title) { if let result { actions.pasteText(result) } }
+                                .disabled(result == nil || result == text)
+                        }
+                    }
+                }
+                Divider()
+                Text(TextTransform.counts(text).summary)
+            }
+        }
         Button("Copy", action: actions.copy)
         if item.isOpenable {
             Divider()
@@ -141,6 +168,16 @@ struct ClipRow: View {
         if child == nil {
             Divider()
             Button(item.pinned ? "Unpin" : "Pin", action: actions.pin)
+            Menu("Add to Collection") {
+                ForEach(collections) { c in
+                    Toggle(c.name, isOn: Binding(get: { item.isIn(c.id) }, set: { _ in actions.toggleCollection(c.id) }))
+                }
+                if !collections.isEmpty { Divider() }
+                Button("New Collection…", action: actions.newCollection)
+            }
+            if let openCollection {
+                Button("Remove from \(openCollection.name)", action: actions.removeFromCollection)
+            }
             Button("Clear from Clippy", role: .destructive, action: actions.delete)
         }
     }

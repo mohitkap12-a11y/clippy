@@ -163,6 +163,31 @@ final class PanelController {
         handleKey(event) == nil
     }
 
+    // MARK: Menus
+
+    /// ⌘T: Paste As menu for the highlighted item.
+    func showTransformMenu() {
+        guard let row = model.selectedRow, row.child == nil,
+              let menu = PanelMenus.transformMenu(for: row.item, pastePlain: { [weak self] in
+                  self?.model.pasteSelected(plainText: true)
+              }) else { NSSound.beep(); return }
+        popUp(menu)
+    }
+
+    /// ⌘D: Add to Collection menu for the highlighted item.
+    func showCollectionMenu() {
+        guard let item = model.selectedItem else { NSSound.beep(); return }
+        popUp(PanelMenus.collectionMenu(for: item, model: model))
+    }
+
+    /// Opens a menu under the tab bar, on the left of the popup.
+    private func popUp(_ menu: NSMenu) {
+        guard let view = panel?.contentView else { return }
+        let fromTop: CGFloat = 92
+        let point = NSPoint(x: 14, y: view.isFlipped ? fromTop : view.bounds.height - fromTop)
+        menu.popUp(positioning: nil, at: point, in: view)
+    }
+
     private func makePanel() -> ClipboardPanel {
         let panel = ClipboardPanel()
         let host = NSHostingView(rootView: HistoryView(model: model))
@@ -223,6 +248,15 @@ final class PanelController {
         let cmd = flags.contains(.command)
         let shift = flags.contains(.shift)
 
+        // Typing a collection name: the field gets every key but ↩ and esc.
+        if model.naming != nil {
+            switch Int(event.keyCode) {
+            case kVK_Escape: model.cancelNaming(); model.focusToken += 1; return nil
+            case kVK_Return, kVK_ANSI_KeypadEnter: model.commitNaming(); model.focusToken += 1; return nil
+            default: return event
+            }
+        }
+
         switch Int(event.keyCode) {
         case kVK_Escape:
             if isPreviewing {
@@ -261,6 +295,12 @@ final class PanelController {
             return nil
         case kVK_ANSI_P where cmd:
             model.togglePinSelected()
+            return nil
+        case kVK_ANSI_T where cmd:
+            showTransformMenu()
+            return nil
+        case kVK_ANSI_D where cmd:
+            showCollectionMenu()
             return nil
         case kVK_ANSI_W where cmd:
             hide()

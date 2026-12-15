@@ -80,6 +80,15 @@ struct ClipItem: Identifiable, Codable, Hashable {
     let hasThumbnail: Bool
     /// Set when several files or images were copied together; one entry each.
     var childTitles: [String]? = nil
+    /// Collections this item was added to. Items in a collection are kept
+    /// like pinned ones: history limits never clear them.
+    var collections: [UUID]? = nil
+
+    var isCollected: Bool { !(collections ?? []).isEmpty }
+    /// Pinned or in a collection: never cleared automatically.
+    var isKept: Bool { pinned || isCollected }
+
+    func isIn(_ collection: UUID) -> Bool { collections?.contains(collection) ?? false }
 
     var isGroup: Bool { (childTitles?.count ?? 0) > 1 }
     var childCount: Int { childTitles?.count ?? 0 }

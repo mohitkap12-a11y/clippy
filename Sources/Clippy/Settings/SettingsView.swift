@@ -1,4 +1,6 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import Combine
 import AppKit
 
 struct SettingsView: View {
@@ -246,14 +248,16 @@ private struct ShortcutSettings: View {
                 ShortcutLine(keys: "space  or  ⌘Y", action: "Quick Look preview")
                 ShortcutLine(keys: "→  ←", action: "Show or hide each item of a group")
                 ShortcutLine(keys: "⌘O", action: "Open link or file")
-                ShortcutLine(keys: "⇥", action: "Next filter")
+                ShortcutLine(keys: "⌘T", action: "Paste as UPPERCASE, JSON, plain text and more")
+                ShortcutLine(keys: "⌘D", action: "Add to a collection")
+                ShortcutLine(keys: "⇥", action: "Next filter or collection")
                 ShortcutLine(keys: "⌘P", action: "Pin or unpin")
-                ShortcutLine(keys: "⌘⌫", action: "Clear item from Clippy")
+                ShortcutLine(keys: "⌘⌫", action: "Clear from Clippy (in a collection: remove from it)")
                 ShortcutLine(keys: "esc", action: "Close")
             }
         }
         .formStyle(.grouped)
-        .frame(height: hotkeyMode == .commandV ? 720 : 580)
+        .frame(height: hotkeyMode == .commandV ? 760 : 640)
     }
 }
 
@@ -300,11 +304,13 @@ private struct HistorySettings: View {
             .onChange(of: maxItems) { store.trim() }
             .onChange(of: retentionDays) { store.trim() }
 
+            IgnoredAppsSection()
+
             Section {
-                LabeledContent("Items", value: "\(store.items.count) (\(store.items.filter(\.pinned).count) pinned)")
+                LabeledContent("Items", value: itemsSummary)
                 LabeledContent("Disk use", value: ByteCountFormatter.string(fromByteCount: Int64(store.totalBytes), countStyle: .file))
                 HStack {
-                    Text("Pinned items are never cleared automatically. Clearing only removes items from Clippy, never the original files.")
+                    Text("Pinned items and items in a collection are never cleared automatically. Clearing only removes items from Clippy, never the original files.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     Spacer()
@@ -313,14 +319,100 @@ private struct HistorySettings: View {
             }
         }
         .formStyle(.grouped)
-        .scrollDisabled(true)
-        .frame(height: 360)
+        .frame(height: 620)
         .confirmationDialog("Clear clipboard history?", isPresented: $confirmClear) {
-            Button("Clear Unpinned Items", role: .destructive) { store.clear(keepPinned: true) }
+            Button("Keep Pinned Items and Collections", role: .destructive) { store.clear(keepPinned: true) }
             Button("Clear Everything", role: .destructive) { store.clear(keepPinned: false) }
         } message: {
             Text("Items are removed from Clippy only. Your files, images and documents stay where they are. This can’t be undone.")
         }
+    }
+}
+
+private extension HistorySettings {
+    var itemsSummary: String {
+        let pinned = store.items.filter(\.pinned).count
+        let collected = store.items.filter(\.isCollected).count
+        var parts = ["\(pinned) pinned"]
+        if collected > 0 { parts.append("\(collected) in collections") }
+        return "\(store.items.count) (\(parts.joined(separator: ", ")))"
+    }
+}
+
+/// Settings → History → Ignored apps: copies made in these apps are never saved.
+private struct IgnoredAppsSection: View {
+    @State private var apps = IgnoredApps.all
+    @State private var running: [IgnoredApp] = []
+
+    var body: some View {
+        Section {
+            ForEach(apps) { app in
+                HStack(spacing: 8) {
+                    if let icon = AppIconCache.icon(for: app.bundleID) {
+                        Image(nsImage: icon).resizable().frame(width: 18, height: 18)
+                    } else {
+                        Image(systemName: "app.dashed")
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text(app.name)
+                    if AppIconCache.icon(for: app.bundleID) == nil {
+                        Text("Not installed").font(.caption).foregroundStyle(.tertiary)
+                    }
+                    Spacer()
+                    Button {
+                        IgnoredApps.remove(app.bundleID)
+                    } label: {
+                        Image(systemName: "minus.circle.fill").foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
+                    .help("Stop ignoring \(app.name)")
+                }
+            }
+            HStack {
+                Menu("Add App…") {
+                    if !running.isEmpty {
+                        Section("Open now") {
+                            ForEach(running) { app in
+                                Button(app.name) { IgnoredApps.add(app) }
+                            }
+                        }
+                    }
+                    Button("Choose from Applications…", action: chooseApp)
+                }
+                .fixedSize()
+                Spacer()
+                Button("Restore Defaults") { IgnoredApps.resetToPresets() }
+                    .controlSize(.small)
+            }
+        } header: {
+            Text("Ignored apps")
+        } footer: {
+            Text("Copies made in these apps are never saved and make no sound. Password managers and Keychain Access are on the list to start with.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .onAppear { refresh() }
+        .onReceive(NotificationCenter.default.publisher(for: IgnoredApps.didChange)) { _ in refresh() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didLaunchApplicationNotification)) { _ in refresh() }
+        .onReceive(NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)) { _ in refresh() }
+    }
+
+    private func refresh() {
+        apps = IgnoredApps.all
+        running = IgnoredApps.runningCandidates()
+    }
+
+    private func chooseApp() {
+        let panel = NSOpenPanel()
+        panel.title = "Choose an app to ignore"
+        panel.prompt = "Ignore"
+        panel.directoryURL = URL(fileURLWithPath: "/Applications")
+        panel.allowedContentTypes = [.application]
+        panel.allowsMultipleSelection = true
+        panel.canChooseDirectories = false
+        guard panel.runModal() == .OK else { return }
+        panel.urls.compactMap(IgnoredApps.app(at:)).forEach(IgnoredApps.add)
     }
 }
 

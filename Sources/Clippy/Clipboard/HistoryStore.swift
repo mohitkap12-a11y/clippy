@@ -8,8 +8,10 @@ final class HistoryStore: ObservableObject {
     static let shared = HistoryStore()
 
     @Published private(set) var items: [ClipItem] = []
+    @Published private(set) var collections: [ClipCollection] = []
 
     private let indexURL: URL
+    private let collectionsURL: URL
     private let blobsURL: URL
     private let thumbCache = NSCache<NSString, NSImage>()
     private var trimTimer: Timer?
@@ -29,6 +31,7 @@ final class HistoryStore: ObservableObject {
 
     init(baseURL base: URL, autoTrim: Bool = false) {
         indexURL = base.appendingPathComponent("index.json")
+        collectionsURL = base.appendingPathComponent("collections.json")
         blobsURL = base.appendingPathComponent("Blobs", isDirectory: true)
         try? FileManager.default.createDirectory(at: blobsURL, withIntermediateDirectories: true)
         load()
@@ -48,6 +51,15 @@ final class HistoryStore: ObservableObject {
         if let decoded = try? decoder.decode([ClipItem].self, from: data) {
             items = decoded
         }
+        if let data = try? Data(contentsOf: collectionsURL),
+           let decoded = try? JSONDecoder().decode([ClipCollection].self, from: data) {
+            collections = decoded
+        }
+    }
+
+    private func saveCollections() {
+        guard let data = try? JSONEncoder().encode(collections) else { return }
+        try? data.write(to: collectionsURL, options: .atomic)
     }
 
     private func save() {
@@ -120,14 +132,16 @@ final class HistoryStore: ObservableObject {
         save()
     }
 
+    /// `keepPinned` keeps pinned items and items in collections.
     func clear(keepPinned: Bool) {
-        let removed = items.filter { !(keepPinned && $0.pinned) }
-        items = keepPinned ? items.filter(\.pinned) : []
+        let removed = items.filter { !(keepPinned && $0.isKept) }
+        items = keepPinned ? items.filter(\.isKept) : []
         removed.forEach(removeFiles)
         save()
     }
 
-    /// Applies the item limit and the age limit. Pinned items are never removed.
+    /// Applies the item limit and the age limit. Pinned items and items in a
+    /// collection are never removed.
     func trim(now: Date = Date()) {
         let (maxItems, days) = limits()
         let cutoff: Date? = days > 0 ? now.addingTimeInterval(-Double(days) * 86_400) : nil
@@ -136,7 +150,7 @@ final class HistoryStore: ObservableObject {
         var removed: [ClipItem] = []
         var count = 0
         for item in items {
-            if item.pinned { kept.append(item); continue }
+            if item.isKept { kept.append(item); continue }
             if let cutoff, item.date < cutoff { removed.append(item); continue }
             if count >= maxItems { removed.append(item); continue }
             count += 1
@@ -146,6 +160,70 @@ final class HistoryStore: ObservableObject {
         items = kept
         removed.forEach(removeFiles)
         save()
+    }
+
+    // MARK: Collections
+
+    @discardableResult
+    func createCollection(named name: String) -> ClipCollection {
+        let collection = ClipCollection(id: UUID(), name: ClipCollection.cleanName(name))
+        collections.append(collection)
+        saveCollections()
+        return collection
+    }
+
+    func renameCollection(_ id: UUID, to name: String) {
+        guard let idx = collections.firstIndex(where: { $0.id == id }) else { return }
+        collections[idx].name = ClipCollection.cleanName(name)
+        saveCollections()
+    }
+
+    /// Removes the collection. Its items stay in history and follow the
+    /// usual limits again, unless pinned or in another collection.
+    func deleteCollection(_ id: UUID) {
+        collections.removeAll { $0.id == id }
+        for i in items.indices where items[i].isIn(id) {
+            items[i].collections?.removeAll { $0 == id }
+            if items[i].collections?.isEmpty == true { items[i].collections = nil }
+        }
+        saveCollections()
+        save()
+    }
+
+    func moveCollection(_ id: UUID, by delta: Int) {
+        guard let idx = collections.firstIndex(where: { $0.id == id }) else { return }
+        let target = min(max(idx + delta, 0), collections.count - 1)
+        guard target != idx else { return }
+        collections.insert(collections.remove(at: idx), at: target)
+        saveCollections()
+    }
+
+    func setItem(_ item: ClipItem, in collection: UUID, _ member: Bool) {
+        guard let idx = items.firstIndex(where: { $0.id == item.id }),
+              collections.contains(where: { $0.id == collection }) else { return }
+        var list = items[idx].collections ?? []
+        if member {
+            guard !list.contains(collection) else { return }
+            list.append(collection)
+        } else {
+            list.removeAll { $0 == collection }
+        }
+        items[idx].collections = list.isEmpty ? nil : list
+        save()
+    }
+
+    func toggleItem(_ item: ClipItem, in collection: UUID) {
+        let current = items.first { $0.id == item.id }?.isIn(collection) ?? false
+        setItem(item, in: collection, !current)
+    }
+
+    func items(in collection: UUID) -> [ClipItem] {
+        items.filter { $0.isIn(collection) }
+    }
+
+    func collection(_ id: UUID?) -> ClipCollection? {
+        guard let id else { return nil }
+        return collections.first { $0.id == id }
     }
 
     private func removeFiles(_ item: ClipItem) {

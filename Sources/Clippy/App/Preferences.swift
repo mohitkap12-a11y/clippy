@@ -14,6 +14,7 @@ enum PrefKey {
     static let popupPosition = "popupPosition"
     static let paused = "paused"
     static let ignoreConfidential = "ignoreConfidential"
+    static let ignoredApps = "ignoredApps"
     static let didOnboard = "didOnboard"
     static let appearance = "appearance"
     static let copySoundEnabled = "copySoundEnabled"

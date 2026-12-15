@@ -3,6 +3,17 @@
 Each `## <version>` section becomes the release notes in Clippy's update
 window and on the GitHub release. Write for users: what changed for them.
 
+## 1.3.0
+
+### New
+- **Collections**: keep the snippets you reuse, such as email replies, addresses or code, in named tabs next to All, Text, Images, Files and Links. Press **⌘D** (or right-click → **Add to Collection**) on any item. Items in a collection are never cleared by the history limits, and one item can be in several collections.
+- **Paste As**: press **⌘T** (or right-click → **Paste As**) to paste text in a different shape, with a preview of each result. Change the case (UPPERCASE, lowercase, Title Case, Sentence case), clean it up (trim spaces, join lines, remove extra blank lines, plain text), convert it (pretty or compact JSON, URL and Base64 encode or decode, camelCase, snake_case), or keep only its links or email addresses. The menu also counts words, characters and lines. The item in your history stays as it was.
+- **Ignored apps**: copies made in these apps are never saved and make no sound. 1Password, Bitwarden, LastPass, KeePassXC, Enpass, Passwords and Keychain Access are on the list to start with. Add any app in **Settings → History → Ignored apps**.
+
+### Improved
+- **⇥** now steps through your collections after the filters.
+- Inside a collection, **⌘⌫** takes the item out of the collection and keeps it in your history.
+
 ## 1.2.0
 
 ### New

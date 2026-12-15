@@ -44,6 +44,26 @@ enum Paster {
         let previous = PanelController.shared.previousApp
         PanelController.shared.hide()
         copy(item, child: child, plainText: plainText)
+        sendPaste(to: previous)
+    }
+
+    /// Puts plain text on the clipboard (a transformed item, for example)
+    /// without adding it to history.
+    static func copy(text: String, to pb: NSPasteboard = .general) {
+        defer { if pb.name == .general { ClipboardMonitor.shared.markOwnWrite(pb.changeCount, record: false) } }
+        pb.clearContents()
+        pb.setString(text, forType: .string)
+    }
+
+    /// Pastes text that isn't in history as it is, such as a transformed item.
+    static func paste(text: String) {
+        let previous = PanelController.shared.previousApp
+        PanelController.shared.hide()
+        copy(text: text)
+        sendPaste(to: previous)
+    }
+
+    private static func sendPaste(to previous: NSRunningApplication?) {
         guard Prefs.pasteDirectly else { return }
         guard Permissions.accessibilityGranted else {
             Permissions.promptAccessibility()

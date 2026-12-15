@@ -24,6 +24,7 @@ struct HistoryView: View {
     @ObservedObject var model: PanelModel
     @ObservedObject private var store = HistoryStore.shared
     @FocusState private var searchFocused: Bool
+    @FocusState private var nameFocused: Bool
     @Environment(\.colorScheme) private var scheme
 
     private var palette: PanelPalette { PanelPalette(scheme) }
@@ -37,7 +38,11 @@ struct HistoryView: View {
             filterBar
             Rectangle().fill(palette.divider).frame(height: 1)
             if pinnedRows.isEmpty && recentRows.isEmpty {
-                EmptyStateView(filtered: !model.query.isEmpty || model.filter != .all, palette: palette)
+                EmptyStateView(
+                    filtered: !model.query.isEmpty || model.filter != .all,
+                    collection: model.query.isEmpty ? model.openCollection?.name : nil,
+                    palette: palette
+                )
             } else {
                 list(pinned: pinnedRows, recent: recentRows)
             }
@@ -54,6 +59,9 @@ struct HistoryView: View {
         )
         .onAppear { searchFocused = true }
         .onChange(of: model.focusToken) { searchFocused = true }
+        .onChange(of: model.naming) { _, naming in
+            if naming != nil { DispatchQueue.main.async { nameFocused = true } }
+        }
     }
 
     // MARK: Header
@@ -102,29 +110,121 @@ struct HistoryView: View {
         .padding(.bottom, 8)
     }
 
+    /// All, Text, Images, Files, Links, then one tab per collection and +.
+    /// The row scrolls sideways when the collections don't fit.
     private var filterBar: some View {
-        HStack(spacing: 4) {
-            ForEach(ClipFilter.allCases) { f in
-                let on = model.filter == f
-                Button { model.filter = f } label: {
-                    Text(f.title)
-                        .font(.system(size: 11.5, weight: on ? .semibold : .medium))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Capsule().fill(on ? Color.accentColor : palette.chipFill))
-                        .foregroundStyle(on ? Color.white : Color.primary.opacity(0.85))
-                        .contentShape(Capsule())
+        HStack(spacing: 6) {
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 4) {
+                        ForEach(ClipFilter.allCases) { f in
+                            chip(f.title, symbol: nil, count: nil, on: model.tab == .filter(f)) {
+                                model.tab = .filter(f)
+                            }
+                            .id(PanelModel.Tab.filter(f))
+                        }
+                        if !store.collections.isEmpty {
+                            Rectangle().fill(palette.divider).frame(width: 1, height: 16).padding(.horizontal, 3)
+                        }
+                        ForEach(store.collections) { c in
+                            if model.naming == .rename(c.id) {
+                                nameField
+                            } else {
+                                chip(c.name, symbol: "square.stack", count: store.items(in: c.id).count,
+                                     on: model.tab == .collection(c.id)) {
+                                    model.tab = .collection(c.id)
+                                }
+                                .contextMenu { collectionMenu(c) }
+                                .id(PanelModel.Tab.collection(c.id))
+                            }
+                        }
+                        if case .new = model.naming {
+                            nameField.id("new-collection")
+                        } else {
+                            Button { model.startNewCollection() } label: {
+                                Image(systemName: "plus")
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .frame(width: 24, height: 22)
+                                    .background(Capsule().fill(palette.chipFill))
+                                    .foregroundStyle(palette.secondaryText)
+                                    .contentShape(Capsule())
+                            }
+                            .buttonStyle(.plain)
+                            .help("New Collection")
+                        }
+                    }
+                    .padding(.trailing, 2)
                 }
-                .buttonStyle(.plain)
+                .onChange(of: model.tab) { _, tab in
+                    withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(tab) }
+                }
+                .onChange(of: model.naming) { _, naming in
+                    if case .new = naming {
+                        withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo("new-collection") }
+                    }
+                }
             }
-            Spacer()
-            Text("\(store.items.count)")
+            Text("\(model.openCollection == nil ? store.items.count : model.ordered.count)")
                 .font(.system(size: 11, weight: .medium, design: .rounded))
                 .foregroundStyle(palette.tertiaryText)
-                .help("Items in history")
+                .help(model.openCollection == nil ? "Items in history" : "Items in this collection")
         }
         .padding(.horizontal, 14)
         .padding(.bottom, 10)
+    }
+
+    private func chip(_ title: String, symbol: String?, count: Int?, on: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let symbol {
+                    Image(systemName: symbol).font(.system(size: 9.5, weight: .semibold))
+                }
+                Text(title)
+                    .font(.system(size: 11.5, weight: on ? .semibold : .medium))
+                    .lineLimit(1)
+                if let count {
+                    Text("\(count)")
+                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .opacity(0.7)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Capsule().fill(on ? Color.accentColor : palette.chipFill))
+            .foregroundStyle(on ? Color.white : Color.primary.opacity(0.85))
+            .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// Name a new collection, or rename one, right in the tab bar.
+    private var nameField: some View {
+        HStack(spacing: 4) {
+            Image(systemName: "square.stack").font(.system(size: 9.5, weight: .semibold))
+            TextField("Collection name", text: $model.namingText)
+                .textFieldStyle(.plain)
+                .font(.system(size: 11.5, weight: .medium))
+                .frame(width: 110)
+                .focused($nameFocused)
+                .onSubmit { model.commitNaming(); model.focusToken += 1 }
+        }
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .background(Capsule().fill(palette.chipFill))
+        .overlay(Capsule().strokeBorder(Color.accentColor, lineWidth: 1.5))
+    }
+
+    @ViewBuilder private func collectionMenu(_ c: ClipCollection) -> some View {
+        Button("Rename…") { model.startRename(c) }
+        let index = store.collections.firstIndex(of: c) ?? 0
+        if index > 0 {
+            Button("Move Left") { store.moveCollection(c.id, by: -1) }
+        }
+        if index < store.collections.count - 1 {
+            Button("Move Right") { store.moveCollection(c.id, by: 1) }
+        }
+        Divider()
+        Button("Delete Collection", role: .destructive) { store.deleteCollection(c.id) }
     }
 
     // MARK: List
@@ -155,11 +255,14 @@ struct HistoryView: View {
     private func rowView(_ row: PanelRow) -> some View {
         let item = row.item
         let child = row.child
+        let open = model.openCollection
         return ClipRow(
             row: row,
             selected: model.selection == row.id,
             expanded: model.isExpanded(item),
             palette: palette,
+            collections: store.collections,
+            openCollection: open,
             actions: ClipRowActions(
                 select: { model.select(row) },
                 paste: { Paster.paste(item, child: child, plainText: false) },
@@ -169,7 +272,11 @@ struct HistoryView: View {
                 preview: { model.select(row); PanelController.shared.togglePreview() },
                 toggleExpanded: { model.toggleExpanded(item) },
                 pin: { store.togglePin(item) },
-                delete: { store.delete(item) }
+                delete: { store.delete(item) },
+                pasteText: { Paster.paste(text: $0) },
+                toggleCollection: { store.toggleItem(item, in: $0) },
+                newCollection: { model.startNewCollection(adding: item) },
+                removeFromCollection: { if let open { store.setItem(item, in: open.id, false) } }
             )
         )
         .id(row.id)
@@ -180,8 +287,8 @@ struct HistoryView: View {
     private var footer: some View {
         HStack(spacing: 11) {
             KeyHint(keys: "↩", label: "Paste", palette: palette)
-            KeyHint(keys: "space", label: "Preview", palette: palette)
-            KeyHint(keys: "→", label: "Expand", palette: palette)
+            KeyHint(keys: "⌘T", label: "Transform", palette: palette)
+            KeyHint(keys: "⌘D", label: "Add to", palette: palette)
             KeyHint(keys: "⌘P", label: "Pin", palette: palette)
             Spacer(minLength: 0)
             KeyHint(keys: "esc", label: "Close", palette: palette)
@@ -228,19 +335,31 @@ private struct KeyHint: View {
 
 private struct EmptyStateView: View {
     let filtered: Bool
+    /// Set when an empty collection is open.
+    var collection: String? = nil
     let palette: PanelPalette
+
+    private var symbol: String { collection != nil ? "square.stack" : (filtered ? "magnifyingglass" : "list.clipboard") }
+
+    private var heading: String {
+        if let collection { return "\(collection) is empty" }
+        return filtered ? "No matches" : "Nothing copied yet"
+    }
+
+    private var message: String {
+        if collection != nil { return "Highlight any item in All and press ⌘D, or right-click it → Add to Collection." }
+        return filtered ? "Try another word or switch to All." : "Copy text, an image or a file and it shows up here."
+    }
 
     var body: some View {
         VStack(spacing: 10) {
             Spacer()
-            Image(systemName: filtered ? "magnifyingglass" : "list.clipboard")
+            Image(systemName: symbol)
                 .font(.system(size: 30, weight: .light))
                 .foregroundStyle(palette.tertiaryText)
-            Text(filtered ? "No matches" : "Nothing copied yet")
+            Text(heading)
                 .font(.system(size: 14, weight: .semibold))
-            Text(filtered
-                 ? "Try another word or switch to All."
-                 : "Copy text, an image or a file and it shows up here.")
+            Text(message)
                 .font(.system(size: 12))
                 .foregroundStyle(palette.secondaryText)
                 .multilineTextAlignment(.center)
