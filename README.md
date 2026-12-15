@@ -10,12 +10,28 @@ Clipboard history for macOS, in the spirit of Windows' Win+V. A native SwiftUI +
 
 Requires macOS 14+. Accessibility access is needed to paste into other apps, find the text cursor and for ⌘V mode.
 
-## Build
+## Build and test
 
 ```bash
 swift build                 # debug
+swift test                  # 40 XCTest cases: capture, storage, limits, paste, popup model, keys
 ./scripts/build-app.sh      # build/Clippy.app + build/Clippy.dmg (universal)
 ```
+
+CI runs `swift test` on every push before building.
+
+## Auto-updates (Sparkle)
+
+Installed copies check `https://mohitkap12-a11y.github.io/clippy/appcast.xml` daily (Settings → General → Updates; menu bar → Check for Updates…). Every update is verified against an EdDSA public key.
+
+One-time setup, on your Mac: `./scripts/sparkle-keys.sh`. It creates the key pair in your Keychain and prints (or sets with `gh`) two more secrets:
+
+| Secret | Value |
+|---|---|
+| `SPARKLE_PUBLIC_KEY` | baked into Info.plist at build time |
+| `SPARKLE_PRIVATE_KEY` | signs the DMG and writes `appcast.xml` on release |
+
+Builds without the public key ship with the updater switched off. Ship an update: bump the tag (`v1.0.1`); the build number comes from the CI run number, so it always increases.
 
 ## Signing and notarization (CI)
 
