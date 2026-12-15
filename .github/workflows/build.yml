@@ -100,6 +100,14 @@ jobs:
         run: |
           FILES=(build/Clippy.dmg)
           [[ -f build/appcast.xml ]] && FILES+=(build/appcast.xml)
-          gh release create "$GITHUB_REF_NAME" "${FILES[@]}" \
-            --title "Clippy $GITHUB_REF_NAME" \
-            --notes-file <(./scripts/release-notes.sh "${GITHUB_REF_NAME#v}")
+          ./scripts/release-notes.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+          # The release may already exist when it was created on github.com
+          # (Releases → Draft a new release), which also creates the tag.
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" "${FILES[@]}" --clobber
+            gh release edit "$GITHUB_REF_NAME" --title "Clippy $GITHUB_REF_NAME" \
+              --notes-file "$RUNNER_TEMP/notes.md" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" "${FILES[@]}" \
+              --title "Clippy $GITHUB_REF_NAME" --notes-file "$RUNNER_TEMP/notes.md"
+          fi
