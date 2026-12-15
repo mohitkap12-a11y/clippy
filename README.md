@@ -22,12 +22,14 @@ Copy as usual. Press **⇧⌘V** and Clippy opens right at your text cursor with
 - **Every kind of copy.** Plain and rich text, screenshots and images, files from Finder, links, colours and app data. Items paste back exactly as they were copied.
 - **Opens where you type.** The popup appears at your text cursor, or at the mouse or screen centre if you prefer.
 - **Find anything fast.** Search, filter by Text, Images, Files or Links, and pin the items you use all the time.
+- **Collections.** Keep the snippets you reuse, like email replies, addresses or code, in their own tabs. Press **⌘D** to add an item. History limits never clear them.
+- **Paste As.** Press **⌘T** to paste text as UPPERCASE, Title Case, pretty JSON, Base64, snake_case, just its links and more, with a preview of each result.
 - **Groups stay together.** Copy several files or images at once and they stay as one item. Paste them all, or open the group and pick just one.
 - **Quick Look.** Press **Space** for a full-size preview of an image, PDF, document or file before you paste.
 - **Open links and files** straight from Clippy with **⌘O** or a right-click.
 - **A soft sound on copy.** Five gentle sounds to choose from, with volume control, or turn it off.
 - **Light, dark or system** theme.
-- **Private by design.** History stays on your Mac. Copies that password managers mark as confidential are never recorded.
+- **Private by design.** History stays on your Mac. Copies from password managers and other apps you choose are never recorded.
 - **Updates itself.** You see what's new before anything installs.
 
 Works on Apple silicon and Intel Macs with macOS 14 Sonoma or later. Signed and notarized by Apple.
@@ -50,12 +52,14 @@ That's it. Copy something, then press **⇧⌘V**.
 | Paste as plain text | **⇧↩** |
 | Paste item 1 to 9 | **⌘1** … **⌘9** |
 | Search | just start typing |
-| Switch filter (All, Text, Images, Files, Links) | **⇥** |
+| Switch filter or collection | **⇥** |
+| Paste As (case, clean up, JSON, Base64, links only…) | **⌘T** |
+| Add to a collection | **⌘D** |
 | Preview with Quick Look | **Space** or **⌘Y** |
 | Open a group / close it | **→** / **←** |
 | Open a link or file | **⌘O** |
 | Pin or unpin | **⌘P** |
-| Clear an item from Clippy | **⌘⌫** |
+| Clear an item from Clippy (in a collection: take it out of the collection) | **⌘⌫** |
 | Settings | **⌘,** |
 | Close | **esc** |
 
@@ -74,7 +78,7 @@ Clearing an item only removes it from Clippy's history. Your original files are 
 
 - **General:** launch at login, menu bar icon, pause capture, theme, copy sound and volume, where the popup opens, and permissions.
 - **Shortcut:** record your own shortcut or switch on ⌘V mode. All popup shortcuts are listed here.
-- **History:** keep 50 to 1,000 items, clear items older than a day, a week, a month, 3 months or never, skip confidential copies, and see how much space history uses. Pinned items are never cleared automatically.
+- **History:** keep 50 to 1,000 items, clear items older than a day, a week, a month, 3 months or never, skip confidential copies, choose apps to ignore, and see how much space history uses. Pinned items and items in a collection are never cleared automatically.
 - **Updates:** check automatically, install automatically, check now, and read what's new in each version.
 - **Support:** ways to support Clippy, and other apps worth trying.
 
@@ -90,9 +94,10 @@ Clippy checks for a new version once a day. When one is ready, it shows you what
 
 - Your history lives in `~/Library/Application Support/Clippy` on your Mac. There's no account, no sync and no tracking.
 - The only network request is the daily update check, which you can switch off.
-- Copies that password managers mark as confidential (1Password, Keychain Access and others) are skipped.
+- Copies that password managers mark as confidential are skipped.
+- **Ignored apps:** nothing you copy in 1Password, Bitwarden, LastPass, KeePassXC, Enpass, Passwords or Keychain Access is saved. Add your own apps in **Settings → History**.
 - **Pause clipboard capture** in Settings or the menu bar stops recording while you copy something private.
-- **Clear History…** in Settings or the menu bar empties everything except pinned items.
+- **Clear History…** in Settings or the menu bar empties everything, or everything except pinned items and collections.
 
 ## Permissions
 

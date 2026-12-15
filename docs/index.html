@@ -116,7 +116,22 @@
         <article class="card">
           <div class="frag frag-search"><span class="q">invoice<span class="caret"></span></span><span class="hit">Invoice #2041 sent</span></div>
           <h3>Search and filters</h3>
-          <p>Type to filter. <kbd>⇥</kbd> switches between Text, Images, Files and Links.</p>
+          <p>Type to filter. <kbd>⇥</kbd> switches between Text, Images, Files, Links and your collections.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-pins"><span>▤ Email replies <b class="muted-n">5</b></span><span>▤ Addresses <b class="muted-n">3</b></span></div>
+          <h3>Collections</h3>
+          <p>Save the snippets you reuse in their own tabs. <kbd>⌘D</kbd> adds an item. History limits never clear them.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-text"><span class="ft-b">HELLO WORLD</span><span class="ft-i">⌘T · UPPERCASE</span></div>
+          <h3>Paste As</h3>
+          <p><kbd>⌘T</kbd> pastes text in a new shape: change the case, trim it, format JSON, Base64, snake_case or just the links.</p>
+        </article>
+        <article class="card">
+          <div class="frag frag-text"><span class="ft-b">1Password</span><span class="ft-i">ignored · never saved</span></div>
+          <h3>Ignored apps</h3>
+          <p>Nothing copied in your password manager or Keychain Access is saved. Add any app you like.</p>
         </article>
       </div>
     </div>
@@ -136,6 +151,8 @@
       <div class="shortcut-grid">
         <dl>
           <div><dt><kbd>⌘1</kbd> – <kbd>⌘9</kbd></dt><dd>Paste item 1 to 9</dd></div>
+          <div><dt><kbd>⌘T</kbd></dt><dd>Paste As: case, JSON, Base64…</dd></div>
+          <div><dt><kbd>⌘D</kbd></dt><dd>Add to a collection</dd></div>
           <div><dt><kbd>⌘P</kbd></dt><dd>Pin or unpin</dd></div>
           <div><dt><kbd>⌘⌫</kbd></dt><dd>Clear an item from Clippy</dd></div>
           <div><dt><kbd>esc</kbd></dt><dd>Close without pasting</dd></div>
@@ -157,7 +174,8 @@
         <ul class="ticks">
           <li>Opens at your text cursor, the pointer or screen centre</li>
           <li>Paste directly, or only copy to the clipboard</li>
-          <li>Clear unpinned items or everything</li>
+          <li>Ignore copies from password managers and any app you choose</li>
+          <li>Clear everything, or keep pinned items and collections</li>
         </ul>
       </div>
       <div class="win" id="settingsWin">
@@ -216,15 +234,21 @@
               <div class="row"><span>Clear items older than</span><span class="select">1 month</span></div>
               <div class="row"><span>Skip passwords and confidential copies</span><span class="switch on"></span></div>
             </div>
+            <p class="group-title">Ignored apps</p>
             <div class="group">
-              <div class="row"><span>Items</span><span class="muted">184 (6 pinned)</span></div>
+              <div class="row"><span>1Password</span><span class="muted">⊖</span></div>
+              <div class="row"><span>Keychain Access</span><span class="muted">⊖</span></div>
+              <div class="row"><span class="mbtn">Add App…</span><span class="muted small">Restore Defaults</span></div>
+            </div>
+            <div class="group">
+              <div class="row"><span>Items</span><span class="muted">184 (6 pinned, 12 in collections)</span></div>
               <div class="row"><span>Disk use</span><span class="muted">38.2 MB</span></div>
-              <div class="row"><span class="muted small">Pinned items are never cleared automatically.</span><span class="danger">Clear History…</span></div>
+              <div class="row"><span class="muted small">Pinned and collected items are never cleared automatically.</span><span class="danger">Clear History…</span></div>
             </div>
           </div>
           <div class="pane" data-pane="updates" hidden>
             <div class="group">
-              <div class="row"><span>Clippy 1.2.0<br><span class="muted small">Last checked today</span></span><span class="mbtn">Check for Updates…</span></div>
+              <div class="row"><span>Clippy 1.3.0<br><span class="muted small">Last checked today</span></span><span class="mbtn">Check for Updates…</span></div>
             </div>
             <p class="group-title">Automatic updates</p>
             <div class="group">
