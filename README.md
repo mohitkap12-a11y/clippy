@@ -1,70 +1,136 @@
-# Clippy
+<p align="center">
+  <img src="Resources/AppIcon.png" width="112" alt="Clippy icon">
+</p>
 
-Clipboard history for macOS, in the spirit of Windows' Win+V. A native SwiftUI + AppKit menu bar app.
+<h1 align="center">Clippy</h1>
 
-- Records every copy: plain and rich text, images, files, links, colours, app-specific data (all pasteboard types are stored, so items paste back exactly)
-- Popup opens at the text cursor; `↑ ↓` to pick, `↩` or double-click to paste, `⇧↩` plain text, `⌘1–⌘9`, `⌘P` pin, `⌘⌫` clear from Clippy (originals are never touched), `⇥` filter, `esc` close
-- Shortcut is configurable (default `⇧⌘V`), or **⌘V mode**: first ⌘V opens Clippy, second ⌘V (or ↩) pastes
-- Search, filters, pins, history limit (50–1,000 items) and age limit, light / dark / system theme (default: system), copy sounds (5 to choose from, volume, off switch), launch at login, menu bar icon toggle, pause
-- Local only: `~/Library/Application Support/Clippy`, no tracking (only a daily update check you can turn off); skips copies password managers mark confidential
+<p align="center">
+  Clipboard history for your Mac. Everything you copy, one shortcut away.<br>
+  <a href="https://mohitkap12-a11y.github.io/clippy/download/Clippy.dmg"><b>Download for macOS</b></a> ·
+  <a href="https://mohitkap12-a11y.github.io/clippy/">Website</a> ·
+  <a href="CHANGELOG.md">What's new</a>
+</p>
 
-Requires macOS 14+. Accessibility access is needed to paste into other apps, find the text cursor and for ⌘V mode.
+<p align="center">
+  <img src="docs/assets/readme/popup.jpg" width="420" alt="The Clippy popup listing recent copies: text, a screenshot, a link, a PDF, a colour and a command">
+</p>
 
-## Build and test
+Copy as usual. Press **⇧⌘V** and Clippy opens right at your text cursor with everything you've copied: text, images, files, links, colours and more. Pick one and press **↩** to paste it.
+
+- **Every kind of copy.** Plain and rich text, screenshots and images, files from Finder, links, colours and app data. Items paste back exactly as they were copied.
+- **Opens where you type.** The popup appears at your text cursor, or at the mouse or screen centre if you prefer.
+- **Find anything fast.** Search, filter by Text, Images, Files or Links, and pin the items you use all the time.
+- **Groups stay together.** Copy several files or images at once and they stay as one item. Paste them all, or open the group and pick just one.
+- **Quick Look.** Press **Space** for a full-size preview of an image, PDF, document or file before you paste.
+- **Open links and files** straight from Clippy with **⌘O** or a right-click.
+- **A soft sound on copy.** Five gentle sounds to choose from, with volume control, or turn it off.
+- **Light, dark or system** theme.
+- **Private by design.** History stays on your Mac. Copies that password managers mark as confidential are never recorded.
+- **Updates itself.** You see what's new before anything installs.
+
+Works on Apple silicon and Intel Macs with macOS 14 Sonoma or later. Signed and notarized by Apple.
+
+## Install
+
+1. [Download Clippy.dmg](https://mohitkap12-a11y.github.io/clippy/download/Clippy.dmg) and drag Clippy to Applications.
+2. Open Clippy. Settings opens on first launch, and a clipboard icon appears in the menu bar.
+3. Click **Grant Access…** and switch on Clippy under **Accessibility**. This lets Clippy paste into the app you're using and find your text cursor.
+
+That's it. Copy something, then press **⇧⌘V**.
+
+## Using Clippy
+
+| Do this | Press |
+|---|---|
+| Open Clippy | **⇧⌘V** (change it in Settings) |
+| Move through the list | **↑ ↓** |
+| Paste the highlighted item | **↩** or double-click |
+| Paste as plain text | **⇧↩** |
+| Paste item 1 to 9 | **⌘1** … **⌘9** |
+| Search | just start typing |
+| Switch filter (All, Text, Images, Files, Links) | **⇥** |
+| Preview with Quick Look | **Space** or **⌘Y** |
+| Open a group / close it | **→** / **←** |
+| Open a link or file | **⌘O** |
+| Pin or unpin | **⌘P** |
+| Clear an item from Clippy | **⌘⌫** |
+| Settings | **⌘,** |
+| Close | **esc** |
+
+Clearing an item only removes it from Clippy's history. Your original files are never touched.
+
+**⌘V mode.** Prefer one shortcut for everything? In **Settings → Shortcut**, choose **⌘V, replacing normal paste**. The first ⌘V opens Clippy with your latest copy highlighted; press ⌘V again (or ↩) to paste it, or pick an older item.
+
+## Settings
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/assets/readme/settings-general.png" alt="General settings"></td>
+    <td width="50%"><img src="docs/assets/readme/settings-shortcut.png" alt="Shortcut settings"><br><br><img src="docs/assets/readme/settings-history.png" alt="History settings"></td>
+  </tr>
+</table>
+
+- **General:** launch at login, menu bar icon, pause capture, theme, copy sound and volume, where the popup opens, and permissions.
+- **Shortcut:** record your own shortcut or switch on ⌘V mode. All popup shortcuts are listed here.
+- **History:** keep 50 to 1,000 items, clear items older than a day, a week, a month, 3 months or never, skip confidential copies, and see how much space history uses. Pinned items are never cleared automatically.
+- **Updates:** check automatically, install automatically, check now, and read what's new in each version.
+- **Support:** ways to support Clippy, and other apps worth trying.
+
+## Updates
+
+Clippy checks for a new version once a day. When one is ready, it shows you what's new before you install, and you can turn on automatic installs in **Settings → Updates**.
+
+<p align="center">
+  <img src="docs/assets/readme/update-window.png" width="560" alt="The update window showing what's new in Clippy 1.2.0">
+</p>
+
+## Privacy
+
+- Your history lives in `~/Library/Application Support/Clippy` on your Mac. There's no account, no sync and no tracking.
+- The only network request is the daily update check, which you can switch off.
+- Copies that password managers mark as confidential (1Password, Keychain Access and others) are skipped.
+- **Pause clipboard capture** in Settings or the menu bar stops recording while you copy something private.
+- **Clear History…** in Settings or the menu bar empties everything except pinned items.
+
+## Permissions
+
+| Permission | Why | Needed? |
+|---|---|---|
+| Accessibility | Paste into the app you're using, find your text cursor, ⌘V mode | Yes, for pasting |
+| Full Disk Access | Real previews of files copied from Desktop, Documents, Downloads, iCloud Drive or external drives, with no prompt per folder | Optional |
+
+Without Full Disk Access, files from those folders show their file-type icon, and copying and pasting them works the same. Turn it on in **Settings → General → Permissions → Open Settings…**
+
+## Questions
+
+**Clippy didn't paste, it only copied.** Check that Clippy is switched on in System Settings → Privacy & Security → Accessibility. If it already is, switch it off and on again after an update.
+
+**The popup opens at the mouse, not my cursor.** Some apps (Chrome, VS Code and other Electron apps) don't report where the text cursor is, so Clippy uses the mouse position there.
+
+**How do I hide the menu bar icon and still reach Settings?** Turn off **Show icon in menu bar**, then open Clippy from Applications again to bring up Settings.
+
+**Does Clippy keep everything forever?** No. It keeps up to the item limit and age limit you set in Settings → History, except pinned items. Single copies over 100 MB are skipped.
+
+## Support
+
+Clippy is free. If it saves you time, you can [sponsor on GitHub](https://github.com/sponsors/mohitkap12-a11y) or [donate with PayPal](https://paypal.me/mkapoor91). Telling a friend helps just as much.
+
+<p align="center">
+  <img src="docs/assets/readme/settings-support.png" width="420" alt="The Support page in Settings">
+</p>
+
+More apps you might like:
+
+- [MacPeek](https://www.macpeekapp.com): a menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
+- [MacPeek Remote](https://remote.macpeekapp.com/): all your Macs, live in one window.
+- [Better Terminal](https://mohitkap12-a11y.github.io/Better-Terminal/): a fast terminal with workspaces, pane layouts and per-tab history.
+
+## For developers
 
 ```bash
-swift build                 # debug
-swift test                  # 40 XCTest cases: capture, storage, limits, paste, popup model, keys
-./scripts/build-app.sh      # build/Clippy.app + build/Clippy.dmg (universal)
+swift test                           # run the tests
+./scripts/build-app.sh               # build/Clippy.app and build/Clippy.dmg (universal)
 ARCHS=arm64 ./scripts/build-app.sh   # Apple silicon only, faster
 ```
 
-## Release notes
-
-Add a `## <version>` section to `CHANGELOG.md` before tagging. It becomes the GitHub release body and the notes shown in Clippy's update window (`scripts/release-notes.sh` converts it).
-
-CI runs `swift test` on every push before building.
-
-## Auto-updates (Sparkle)
-
-Installed copies check `https://mohitkap12-a11y.github.io/clippy/appcast.xml` daily. Users choose in **Settings → Updates** (check automatically, download and install automatically, Check for Updates…), which also lists What's New from the bundled `CHANGELOG.md`. Every update is verified against an EdDSA public key.
-
-The update window shows the version's `CHANGELOG.md` section as coloured groups (`### New`, `### Improved`, `### Fixed`, `### Privacy`), plus up to 3 earlier versions folded under "Earlier updates". Preview: `./scripts/release-notes.sh 1.0.0 --html > notes.html && open notes.html`.
-
-## Signing, notarization and updates (CI)
-
-Same names as MacPeek, so the same values can be reused. Settings → Secrets and variables → Actions:
-
-| Secret | Value |
-|---|---|
-| `DEVELOPER_ID_CERT_P12_BASE64` | Developer ID Application certificate (.p12), base64 |
-| `DEVELOPER_ID_CERT_PASSWORD` | password of the .p12 |
-| `DEVELOPER_ID_IDENTITY` | e.g. `Developer ID Application: Your Name (TEAMID)` |
-| `NOTARY_API_KEY_P8_BASE64` | App Store Connect API key (.p8), base64 |
-| `NOTARY_API_KEY_ID` | key ID of that API key |
-| `NOTARY_API_ISSUER_ID` | issuer ID |
-| `SPARKLE_ED_PRIVATE_KEY` | Sparkle EdDSA private key: signs the DMG and writes `appcast.xml` |
-
-| Variable (Variables tab) | Value |
-|---|---|
-| `SPARKLE_PUBLIC_ED_KEY` | Sparkle EdDSA public key, baked into Info.plist |
-
-Reusing MacPeek's Sparkle key pair is fine. For a new pair: `./scripts/sparkle-keys.sh`. Without the secrets CI still builds an ad-hoc-signed DMG with updates off; a `v*` tag fails fast if any are missing.
-
-Release: add a `## 1.0.1` section to `CHANGELOG.md`, then `git tag v1.0.1 && git push origin v1.0.1` → signed, notarized DMG on a GitHub Release, and the website workflow publishes it plus `appcast.xml`. The build number comes from the CI run number, so it always increases.
-
-Local signed build: `SIGN_IDENTITY=... NOTARY_API_KEY_PATH=~/key.p8 NOTARY_API_KEY_ID=... NOTARY_API_ISSUER_ID=... SPARKLE_PUBLIC_ED_KEY=... ./scripts/build-app.sh`.
-
-## Website
-
-Static site in `docs/`, deployed by `.github/workflows/pages.yml`. One-time setup: repo Settings → Pages → Source: **GitHub Actions**.
-
-## Layout
-
-```
-Sources/Clippy/App        app entry, menu bar, preferences
-Sources/Clippy/Clipboard  capture, storage, monitor, paste
-Sources/Clippy/Hotkeys    Carbon hotkey, ⌘V event tap, key names
-Sources/Clippy/Panel      popup panel, list UI, caret locator
-Sources/Clippy/Settings   settings window, tabs, shortcut recorder
-```
+To release, add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) (it becomes the release notes in the update window), then push a tag such as `v1.3.0`. GitHub Actions tests, signs, notarizes and publishes the DMG and update feed, and the website picks up the new download.
