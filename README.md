@@ -122,15 +122,27 @@ Without Full Disk Access, files from those folders show their file-type icon, an
 
 Clippy is free. If it saves you time, you can [sponsor on GitHub](https://github.com/sponsors/mohitkap12-a11y) or [donate with PayPal](https://paypal.me/mkapoor91). Telling a friend helps just as much.
 
-<p align="center">
-  <img src="docs/assets/readme/settings-support.png" width="420" alt="The Support page in Settings">
-</p>
-
 More apps you might like:
 
-- [MacPeek](https://www.macpeekapp.com): a menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
-- [MacPeek Remote](https://remote.macpeekapp.com/): all your Macs, live in one window.
-- [Better Terminal](https://mohitkap12-a11y.github.io/Better-Terminal/): a fast terminal with workspaces, pane layouts and per-tab history.
+<table>
+  <tr>
+    <td width="33%" valign="top">
+      <a href="https://www.macpeekapp.com"><img src="docs/assets/apps/macpeek-shot.jpg" width="260" alt="MacPeek showing CPU, GPU, memory and disk"></a><br>
+      <img src="docs/assets/apps/macpeek-icon.png" width="20" height="20" alt=""> <a href="https://www.macpeekapp.com"><b>MacPeek</b></a><br>
+      A menu bar window into your Mac: CPU, GPU, memory, ports, displays and more.
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://remote.macpeekapp.com/"><img src="docs/assets/apps/remote-shot.jpg" width="260" alt="MacPeek Remote overview of several Macs"></a><br>
+      <a href="https://remote.macpeekapp.com/"><b>MacPeek Remote</b></a><br>
+      All your Macs, live in one window. Alerts, history and search across every Mac.
+    </td>
+    <td width="33%" valign="top">
+      <a href="https://mohitkap12-a11y.github.io/Better-Terminal/"><img src="docs/assets/apps/betterterminal-shot.jpg" width="260" alt="Better Terminal with workspaces and split panes"></a><br>
+      <img src="docs/assets/apps/betterterminal-icon.png" width="20" height="20" alt=""> <a href="https://mohitkap12-a11y.github.io/Better-Terminal/"><b>Better Terminal</b></a><br>
+      A fast terminal with workspaces, pane layouts and per-tab history.
+    </td>
+  </tr>
+</table>
 
 ## For developers
 
