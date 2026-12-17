@@ -271,6 +271,13 @@ final class HistoryStore: ObservableObject {
         save()
     }
 
+    /// Images an older version found no text in are read again.
+    func forgetEmptyRecognizedText() {
+        guard items.contains(where: { $0.recognizedText == "" }) else { return }
+        for i in items.indices where items[i].recognizedText == "" { items[i].recognizedText = nil }
+        save()
+    }
+
     /// Forgets text found in images (Find text in images was turned off).
     func clearRecognizedText() {
         guard items.contains(where: { $0.recognizedText != nil }) else { return }
