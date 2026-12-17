@@ -42,6 +42,7 @@ final class ClipboardMonitor {
            IgnoredApps.contains(NSWorkspace.shared.frontmostApplication?.bundleIdentifier) { return }
         if let clip = ClipCapture.capture(pb, ignoreConfidential: Prefs.ignoreConfidential) {
             HistoryStore.shared.add(clip)
+            if let added = HistoryStore.shared.items.first { TextRecognizer.shared.enqueue(added) }
             if pb.changeCount != ownChangeCount { CopySoundPlayer.shared.copyRegistered() }
         }
     }

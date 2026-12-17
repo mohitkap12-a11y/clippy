@@ -8,6 +8,7 @@ struct ClippyApp: App {
 
     init() {
         Prefs.registerDefaults()
+        UIScale.factor = Prefs.uiSize.scale
     }
 
     var body: some Scene {
@@ -24,6 +25,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         PreviewFiles.clearCache()
         _ = HistoryStore.shared
         ClipboardMonitor.shared.start()
+        // Read text in images copied before this version, a few at a time.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { TextRecognizer.shared.scan() }
         HotkeyManager.shared.apply()
         _ = UpdaterManager.shared
 

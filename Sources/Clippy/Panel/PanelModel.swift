@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import Combine
 
 /// A row in the popup: a history item, or one item inside an expanded group
@@ -59,11 +60,43 @@ final class PanelModel: ObservableObject {
     var collections: [ClipCollection] { store.collections }
     var openCollection: ClipCollection? { store.collection(collection) }
 
+    /// The search field read as words plus app: and date filters.
+    var search: SearchQuery { SearchQuery(parsing: query) }
+
     private var filtered: [ClipItem] {
+        let search = self.search
+        let now = Date()
         if let collection {
-            return store.items.filter { $0.isIn(collection) && $0.matches(query: query) }
+            return store.items.filter { $0.isIn(collection) && search.matches($0, now: now) }
         }
-        return store.items.filter { filter.matches($0) && $0.matches(query: query) }
+        return store.items.filter { filter.matches($0) && search.matches($0, now: now) }
+    }
+
+    /// Apps in history, most copies first, for the search field's app menu.
+    struct SourceApp: Identifiable, Equatable {
+        let name: String
+        let count: Int
+        var id: String { name }
+    }
+
+    var sourceApps: [SourceApp] {
+        var counts: [String: Int] = [:]
+        for item in store.items {
+            guard let name = item.sourceName else { continue }
+            counts[name, default: 0] += 1
+        }
+        return counts.map { SourceApp(name: $0.key, count: $0.value) }
+            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name < $1.name }
+    }
+
+    func setAppFilter(_ name: String?) {
+        query = SearchQuery.setting(app: name, in: query)
+        focusToken += 1
+    }
+
+    func setPeriodFilter(_ period: SearchQuery.Period?) {
+        query = SearchQuery.setting(period: period, in: query)
+        focusToken += 1
     }
 
     /// Inside a collection everything is one list, newest first.
@@ -239,9 +272,18 @@ final class PanelModel: ObservableObject {
         Paster.paste(list[index], plainText: false)
     }
 
+    /// ⌘O opens a link or file, or runs the first smart action (call a
+    /// number, open an address in Maps...).
     func openSelected() {
-        guard let row = selectedRow, row.item.isOpenable else { return }
-        Paster.open(row.item, child: row.child)
+        guard let row = selectedRow else { return }
+        if row.item.isOpenable {
+            Paster.open(row.item, child: row.child)
+        } else if row.child == nil, let action = SmartActions.actions(for: row.item).first {
+            PanelController.shared.hide()
+            action.perform()
+        } else {
+            NSSound.beep()
+        }
     }
 
     func togglePinSelected() {

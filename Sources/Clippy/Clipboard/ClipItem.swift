@@ -83,6 +83,14 @@ struct ClipItem: Identifiable, Codable, Hashable {
     /// Collections this item was added to. Items in a collection are kept
     /// like pinned ones: history limits never clear them.
     var collections: [UUID]? = nil
+    /// Text found in an image (on this Mac, with Vision). "" means none was
+    /// found; nil means the image hasn't been read yet.
+    var recognizedText: String? = nil
+    /// When a sensitive copy (a one-time code, card number or key) is cleared
+    /// automatically. Pinning it or adding it to a collection keeps it.
+    var expiresAt: Date? = nil
+
+    var hasRecognizedText: Bool { !(recognizedText ?? "").isEmpty }
 
     var isCollected: Bool { !(collections ?? []).isEmpty }
     /// Pinned or in a collection: never cleared automatically.
@@ -128,6 +136,7 @@ struct ClipItem: Identifiable, Codable, Hashable {
         if let plainText, plainText.localizedCaseInsensitiveContains(q) { return true }
         if let sourceName, sourceName.localizedCaseInsensitiveContains(q) { return true }
         if let detail, detail.localizedCaseInsensitiveContains(q) { return true }
+        if let recognizedText, recognizedText.localizedCaseInsensitiveContains(q) { return true }
         return false
     }
 }

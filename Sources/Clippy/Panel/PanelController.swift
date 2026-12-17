@@ -49,9 +49,18 @@ final class ClipboardPanel: NSPanel {
 }
 
 enum PanelMetrics {
-    static let width: CGFloat = 400
-    static let height: CGFloat = 500
+    static var width: CGFloat { (400 * UIScale.factor).rounded() }
+    static var height: CGFloat { (500 * UIScale.factor).rounded() }
 }
+
+/// Settings → General → Size. Read while the popup draws; changing it
+/// rebuilds the popup.
+enum UIScale {
+    static var factor: CGFloat = 1
+}
+
+/// A popup measurement (font size, padding, thumbnail) at the chosen size.
+func px(_ value: CGFloat) -> CGFloat { value * UIScale.factor }
 
 final class PanelController {
     static let shared = PanelController()
@@ -183,9 +192,17 @@ final class PanelController {
     /// Opens a menu under the tab bar, on the left of the popup.
     private func popUp(_ menu: NSMenu) {
         guard let view = panel?.contentView else { return }
-        let fromTop: CGFloat = 92
+        let fromTop = px(92)
         let point = NSPoint(x: 14, y: view.isFlipped ? fromTop : view.bounds.height - fromTop)
         menu.popUp(positioning: nil, at: point, in: view)
+    }
+
+    /// Settings → General → Size changed: the next popup is drawn at the new size.
+    func applySize() {
+        UIScale.factor = Prefs.uiSize.scale
+        hide()
+        panel?.orderOut(nil)
+        panel = nil
     }
 
     private func makePanel() -> ClipboardPanel {

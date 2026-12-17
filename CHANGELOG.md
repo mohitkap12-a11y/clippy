@@ -3,6 +3,17 @@
 Each `## <version>` section becomes the release notes in Clippy's update
 window and on the GitHub release. Write for users: what changed for them.
 
+## 1.4.0
+
+### New
+- **Find text in images**: Clippy reads the words in screenshots and copied images, so you can search for them. Right-click an image → **Copy Text** or **Paste Text**. It all happens on your Mac; nothing is sent anywhere. Turn it off in **Settings → History**.
+- **Smart actions**: Clippy spots phone numbers, addresses, dates, email addresses and UPS or USPS tracking numbers in what you copy. Right-click to call, FaceTime or message a number, open an address in Maps, add a date to Calendar, write an email or track a parcel. **⌘O** runs the first one.
+- **Search by app and date**: type `app:Safari`, `today`, `yesterday`, `week` or `month` in the search field, or pick them from the new filter button next to it.
+- **Size**: make Clippy **Large** or **Largest** in **Settings → General → Appearance**. Text, rows and previews all grow together.
+
+### Privacy
+- **One-time codes, card numbers and secret keys** (API keys, tokens and private keys) are cleared from Clippy after 5 minutes. Those rows count down. Pin one, or add it to a collection, to keep it. Change the time or turn this off in **Settings → History**.
+
 ## 1.3.0
 
 ### New

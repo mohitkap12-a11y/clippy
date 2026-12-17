@@ -15,6 +15,10 @@ enum PrefKey {
     static let paused = "paused"
     static let ignoreConfidential = "ignoreConfidential"
     static let ignoredApps = "ignoredApps"
+    static let findTextInImages = "findTextInImages"
+    static let autoClearSensitive = "autoClearSensitive"
+    static let sensitiveClearMinutes = "sensitiveClearMinutes"
+    static let uiSize = "uiSize"
     static let didOnboard = "didOnboard"
     static let appearance = "appearance"
     static let copySoundEnabled = "copySoundEnabled"
@@ -46,6 +50,28 @@ enum AppearanceMode: String, CaseIterable, Identifiable {
         case .system: NSApp.appearance = nil
         case .light: NSApp.appearance = NSAppearance(named: .aqua)
         case .dark: NSApp.appearance = NSAppearance(named: .darkAqua)
+        }
+    }
+}
+
+/// Size of the popup: text, rows and thumbnails all scale together.
+enum UISize: String, CaseIterable, Identifiable {
+    case standard, large, largest
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .standard: return "Default"
+        case .large: return "Large"
+        case .largest: return "Largest"
+        }
+    }
+
+    var scale: CGFloat {
+        switch self {
+        case .standard: return 1
+        case .large: return 1.15
+        case .largest: return 1.3
         }
     }
 }
@@ -85,6 +111,10 @@ enum Prefs {
             PrefKey.copySoundEnabled: true,
             PrefKey.copySound: CopySound.pluck.rawValue,
             PrefKey.copySoundVolume: 0.4,
+            PrefKey.findTextInImages: true,
+            PrefKey.autoClearSensitive: true,
+            PrefKey.sensitiveClearMinutes: 5,
+            PrefKey.uiSize: UISize.standard.rawValue,
         ])
     }
 
@@ -102,6 +132,11 @@ enum Prefs {
     static var copySoundEnabled: Bool { d.bool(forKey: PrefKey.copySoundEnabled) }
     static var copySound: CopySound { CopySound(rawValue: d.string(forKey: PrefKey.copySound) ?? "") ?? .pluck }
     static var copySoundVolume: Float { d.float(forKey: PrefKey.copySoundVolume) }
+
+    static var findTextInImages: Bool { d.bool(forKey: PrefKey.findTextInImages) }
+    static var autoClearSensitive: Bool { d.bool(forKey: PrefKey.autoClearSensitive) }
+    static var sensitiveClearMinutes: Double { Double(max(1, d.integer(forKey: PrefKey.sensitiveClearMinutes))) }
+    static var uiSize: UISize { UISize(rawValue: d.string(forKey: PrefKey.uiSize) ?? "") ?? .standard }
 
     static var shortcutDisplay: String {
         KeyNames.display(modifiers: Int(shortcutModifiers), key: shortcutKeyLabel)

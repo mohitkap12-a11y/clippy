@@ -15,6 +15,8 @@ struct ClipRowActions {
     let toggleCollection: (UUID) -> Void
     let newCollection: () -> Void
     let removeFromCollection: () -> Void
+    /// Copies text found in an image.
+    let copyText: (String) -> Void
 }
 
 /// One row: a history item, a group of items copied together, or (indented)
@@ -35,14 +37,14 @@ struct ClipRow: View {
     private var child: Int? { row.child }
 
     var body: some View {
-        HStack(spacing: 10) {
+        HStack(spacing: px(10)) {
             if item.isGroup && child == nil {
                 Button(action: actions.toggleExpanded) {
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 10, weight: .bold))
+                        .font(.system(size: px(10), weight: .bold))
                         .rotationEffect(.degrees(expanded ? 90 : 0))
                         .foregroundStyle(palette.secondaryText)
-                        .frame(width: 14, height: 40)
+                        .frame(width: px(14), height: px(40))
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -51,27 +53,42 @@ struct ClipRow: View {
 
             thumbnail
 
-            VStack(alignment: .leading, spacing: 3) {
+            VStack(alignment: .leading, spacing: px(3)) {
                 Text(title)
-                    .font(.system(size: child == nil ? 13 : 12.5))
+                    .font(.system(size: px(child == nil ? 13 : 12.5)))
                     .lineLimit(child == nil && (item.kind == .text || item.kind == .richText) ? 2 : 1)
                     .truncationMode(.middle)
                     .foregroundStyle(.primary)
-                HStack(spacing: 5) {
+                HStack(spacing: px(5)) {
                     if child == nil, let icon = AppIconCache.icon(for: item.sourceBundleID) {
-                        Image(nsImage: icon).resizable().frame(width: 12, height: 12)
+                        Image(nsImage: icon).resizable().frame(width: px(12), height: px(12))
                     }
                     Text(metaLine)
-                        .font(.system(size: 11))
+                        .font(.system(size: px(11)))
                         .foregroundStyle(palette.secondaryText)
                         .lineLimit(1)
+                    if child == nil, item.hasRecognizedText {
+                        Image(systemName: "text.viewfinder")
+                            .font(.system(size: px(10), weight: .medium))
+                            .foregroundStyle(palette.secondaryText)
+                            .help("Has text: search it, or right-click → Copy Text")
+                    }
+                    if child == nil, let expiry = item.expiresAt, !item.isKept {
+                        ExpiryLabel(date: expiry, palette: palette)
+                    }
                 }
             }
 
             Spacer(minLength: 4)
 
             if hovering || selected {
-                HStack(spacing: 2) {
+                HStack(spacing: px(2)) {
+                    if child == nil, !item.isOpenable, let action = smartActions.first {
+                        RowIconButton(symbol: action.symbol, help: "\(action.title) (⌘O)", palette: palette) {
+                            PanelController.shared.hide()
+                            action.perform()
+                        }
+                    }
                     if item.isOpenable {
                         RowIconButton(symbol: item.kind == .link ? "arrow.up.right.square" : "arrow.up.forward.app",
                                       help: item.kind == .link ? "Open link (⌘O)" : "Open (⌘O)",
@@ -93,29 +110,29 @@ struct ClipRow: View {
                 }
             } else if item.pinned && child == nil {
                 Image(systemName: "pin.fill")
-                    .font(.system(size: 10))
+                    .font(.system(size: px(10)))
                     .foregroundStyle(palette.secondaryText)
             }
 
             if let number = row.number, number < 9 {
                 Text("⌘\(number + 1)")
-                    .font(.system(size: 10, weight: .medium, design: .rounded))
+                    .font(.system(size: px(10), weight: .medium, design: .rounded))
                     .foregroundStyle(palette.tertiaryText)
-                    .frame(width: 22, alignment: .trailing)
+                    .frame(width: px(22), alignment: .trailing)
             }
         }
-        .padding(.leading, child == nil ? 10 : 34)
-        .padding(.trailing, 10)
-        .padding(.vertical, child == nil ? 8 : 5)
+        .padding(.leading, px(child == nil ? 10 : 34))
+        .padding(.trailing, px(10))
+        .padding(.vertical, px(child == nil ? 8 : 5))
         .background(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: px(10), style: .continuous)
                 .fill(selected ? palette.selectionFill : (hovering ? palette.hoverFill : Color.clear))
         )
         .overlay(
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: px(10), style: .continuous)
                 .strokeBorder(selected ? palette.selectionStroke : Color.clear, lineWidth: palette.isLight ? 1.5 : 1)
         )
-        .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .contentShape(RoundedRectangle(cornerRadius: px(10), style: .continuous))
         .onHover { hovering = $0 }
         .onTapGesture(count: 2, perform: actions.paste)
         .simultaneousGesture(TapGesture().onEnded { actions.select() })
@@ -165,6 +182,22 @@ struct ClipRow: View {
         if item.kind == .image || item.kind == .file || item.kind == .richText || item.kind == .color {
             Button("Quick Look", action: actions.preview)
         }
+        if child == nil, item.hasRecognizedText, let text = item.recognizedText {
+            Divider()
+            Button("Copy Text") { actions.copyText(text) }
+            Button("Paste Text") { actions.pasteText(text) }
+        }
+        if child == nil, !smartActions.isEmpty {
+            Divider()
+            ForEach(smartActions) { action in
+                Button {
+                    PanelController.shared.hide()
+                    action.perform()
+                } label: {
+                    Label(action.title, systemImage: action.symbol)
+                }
+            }
+        }
         if child == nil {
             Divider()
             Button(item.pinned ? "Unpin" : "Pin", action: actions.pin)
@@ -181,6 +214,8 @@ struct ClipRow: View {
             Button("Clear from Clippy", role: .destructive, action: actions.delete)
         }
     }
+
+    private var smartActions: [SmartAction] { SmartActions.actions(for: item) }
 
     private var title: String {
         if let child, let titles = item.childTitles, titles.indices.contains(child) { return titles[child] }
@@ -211,6 +246,24 @@ struct ClipRow: View {
     }()
 }
 
+/// "Clears in 4 min" on a sensitive copy, counting down.
+private struct ExpiryLabel: View {
+    let date: Date
+    let palette: PanelPalette
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 15)) { context in
+            let minutes = max(1, Int(ceil(date.timeIntervalSince(context.date) / 60)))
+            Label("Clears in \(minutes) min", systemImage: "timer")
+                .font(.system(size: px(10.5), weight: .medium))
+                .foregroundStyle(Color.orange)
+                .lineLimit(1)
+                .help("A one-time code, card number or key: Clippy clears it soon. Pin it to keep it.")
+        }
+        .fixedSize()
+    }
+}
+
 private struct RowIconButton: View {
     let symbol: String
     let help: String
@@ -221,9 +274,9 @@ private struct RowIconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 11, weight: .medium))
-                .frame(width: 22, height: 22)
-                .background(RoundedRectangle(cornerRadius: 6).fill(hovering ? palette.chipFill : Color.clear))
+                .font(.system(size: px(11), weight: .medium))
+                .frame(width: px(22), height: px(22))
+                .background(RoundedRectangle(cornerRadius: px(6)).fill(hovering ? palette.chipFill : Color.clear))
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -242,19 +295,19 @@ private struct StackThumbnail: View {
         ZStack(alignment: .bottomTrailing) {
             ForEach((0..<min(3, item.childCount)).reversed(), id: \.self) { i in
                 ClipThumbnail(item: item, child: i, size: 32, palette: palette)
-                    .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(palette.border, lineWidth: 0.5))
+                    .overlay(RoundedRectangle(cornerRadius: px(7), style: .continuous).strokeBorder(palette.border, lineWidth: 0.5))
                     .shadow(color: .black.opacity(0.15), radius: 1, y: 1)
-                    .offset(x: CGFloat(i) * 4 - 4, y: CGFloat(-i) * 4 + 4)
+                    .offset(x: px(CGFloat(i) * 4 - 4), y: px(CGFloat(-i) * 4 + 4))
             }
             Text("\(item.childCount)")
-                .font(.system(size: 9.5, weight: .bold, design: .rounded))
+                .font(.system(size: px(9.5), weight: .bold, design: .rounded))
                 .foregroundStyle(.white)
-                .padding(.horizontal, 4)
-                .frame(minWidth: 16, minHeight: 16)
+                .padding(.horizontal, px(4))
+                .frame(minWidth: px(16), minHeight: px(16))
                 .background(Capsule().fill(Color.accentColor))
-                .offset(x: 6, y: 5)
+                .offset(x: px(6), y: px(5))
         }
-        .frame(width: 40, height: 40)
+        .frame(width: px(40), height: px(40))
     }
 }
 
@@ -273,26 +326,26 @@ struct ClipThumbnail: View {
                 } else { symbol }
             case .file:
                 if let img = HistoryStore.shared.thumbnail(for: item, child: child) {
-                    Image(nsImage: img).resizable().aspectRatio(contentMode: .fit).padding(2)
+                    Image(nsImage: img).resizable().aspectRatio(contentMode: .fit).padding(px(2))
                 } else { symbol }
             case .color:
-                RoundedRectangle(cornerRadius: 8, style: .continuous)
+                RoundedRectangle(cornerRadius: px(8), style: .continuous)
                     .fill(Color(hex: item.title) ?? .gray)
-                    .overlay(RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(palette.border))
+                    .overlay(RoundedRectangle(cornerRadius: px(8), style: .continuous).strokeBorder(palette.border))
             default:
                 symbol
             }
         }
-        .frame(width: size, height: size)
-        .clipShape(RoundedRectangle(cornerRadius: size * 0.2, style: .continuous))
+        .frame(width: px(size), height: px(size))
+        .clipShape(RoundedRectangle(cornerRadius: px(size) * 0.2, style: .continuous))
     }
 
     private var symbol: some View {
         ZStack {
-            RoundedRectangle(cornerRadius: 8, style: .continuous)
+            RoundedRectangle(cornerRadius: px(8), style: .continuous)
                 .fill(item.kind.tint.opacity(palette.isLight ? 0.14 : 0.2))
             Image(systemName: item.kind.symbol)
-                .font(.system(size: size * 0.38, weight: .semibold))
+                .font(.system(size: px(size) * 0.38, weight: .semibold))
                 .foregroundStyle(item.kind.tint)
         }
     }

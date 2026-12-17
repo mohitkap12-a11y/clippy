@@ -49,8 +49,8 @@ enum Paster {
 
     /// Puts plain text on the clipboard (a transformed item, for example)
     /// without adding it to history.
-    static func copy(text: String, to pb: NSPasteboard = .general) {
-        defer { if pb.name == .general { ClipboardMonitor.shared.markOwnWrite(pb.changeCount, record: false) } }
+    static func copy(text: String, record: Bool = false, to pb: NSPasteboard = .general) {
+        defer { if pb.name == .general { ClipboardMonitor.shared.markOwnWrite(pb.changeCount, record: record) } }
         pb.clearContents()
         pb.setString(text, forType: .string)
     }

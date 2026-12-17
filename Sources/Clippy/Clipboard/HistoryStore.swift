@@ -19,6 +19,9 @@ final class HistoryStore: ObservableObject {
     /// Item limit and age limit in days (0 = keep forever). Read from
     /// Settings by default; tests set their own.
     var limits: () -> (maxItems: Int, retentionDays: Int) = { (Prefs.maxItems, Prefs.retentionDays) }
+    /// How long sensitive copies stay, or nil to keep them like any other.
+    var sensitiveLifetime: () -> TimeInterval? = { Prefs.autoClearSensitive ? Prefs.sensitiveClearMinutes * 60 : nil }
+    private var expiryTimer: Timer?
 
     static var defaultBaseURL: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -39,6 +42,9 @@ final class HistoryStore: ObservableObject {
         trim()
         trimTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in
             self?.trim()
+        }
+        expiryTimer = Timer.scheduledTimer(withTimeInterval: 15, repeats: true) { [weak self] _ in
+            self?.removeExpired()
         }
     }
 
@@ -75,10 +81,12 @@ final class HistoryStore: ObservableObject {
 
     // MARK: Mutations
 
-    func add(_ clip: CapturedClip) {
+    func add(_ clip: CapturedClip, now: Date = Date()) {
+        let expiry = expiryDate(for: clip, now: now)
         if let idx = items.firstIndex(where: { $0.hash == clip.hash }) {
             var existing = items.remove(at: idx)
-            existing.date = Date()
+            existing.date = now
+            existing.expiresAt = existing.isKept ? nil : expiry
             items.insert(existing, at: 0)
             save()
             return
@@ -109,11 +117,12 @@ final class HistoryStore: ObservableObject {
         }
 
         let item = ClipItem(
-            id: id, date: Date(), kind: clip.kind, title: clip.title, detail: clip.detail,
+            id: id, date: now, kind: clip.kind, title: clip.title, detail: clip.detail,
             plainText: clip.plainText, sourceBundleID: clip.sourceBundleID, sourceName: clip.sourceName,
             pinned: false, hash: clip.hash, entries: typeEntries, byteCount: clip.byteCount,
             hasThumbnail: hasThumb,
-            childTitles: clip.childTitles.count > 1 ? clip.childTitles : nil
+            childTitles: clip.childTitles.count > 1 ? clip.childTitles : nil,
+            expiresAt: expiry
         )
         items.insert(item, at: 0)
         trim()
@@ -123,6 +132,7 @@ final class HistoryStore: ObservableObject {
     func togglePin(_ item: ClipItem) {
         guard let idx = items.firstIndex(where: { $0.id == item.id }) else { return }
         items[idx].pinned.toggle()
+        if items[idx].pinned { items[idx].expiresAt = nil }
         save()
     }
 
@@ -143,6 +153,7 @@ final class HistoryStore: ObservableObject {
     /// Applies the item limit and the age limit. Pinned items and items in a
     /// collection are never removed.
     func trim(now: Date = Date()) {
+        removeExpired(now: now)
         let (maxItems, days) = limits()
         let cutoff: Date? = days > 0 ? now.addingTimeInterval(-Double(days) * 86_400) : nil
 
@@ -209,6 +220,7 @@ final class HistoryStore: ObservableObject {
             list.removeAll { $0 == collection }
         }
         items[idx].collections = list.isEmpty ? nil : list
+        if member { items[idx].expiresAt = nil }
         save()
     }
 
@@ -224,6 +236,46 @@ final class HistoryStore: ObservableObject {
     func collection(_ id: UUID?) -> ClipCollection? {
         guard let id else { return nil }
         return collections.first { $0.id == id }
+    }
+
+    // MARK: Sensitive copies and text in images
+
+    private func expiryDate(for clip: CapturedClip, now: Date) -> Date? {
+        guard let lifetime = sensitiveLifetime(), let text = clip.plainText,
+              [.text, .richText, .other].contains(clip.kind),
+              SensitiveCopy.detect(text, sourceBundleID: clip.sourceBundleID) != nil else { return nil }
+        return now.addingTimeInterval(lifetime)
+    }
+
+    /// Clears sensitive copies whose time is up. Pinned items and items in a
+    /// collection stay.
+    func removeExpired(now: Date = Date()) {
+        let expired = items.filter { !$0.isKept && ($0.expiresAt.map { $0 <= now } ?? false) }
+        guard !expired.isEmpty else { return }
+        let ids = Set(expired.map(\.id))
+        items.removeAll { ids.contains($0.id) }
+        expired.forEach(removeFiles)
+        save()
+    }
+
+    /// Turning auto-clear off keeps everything already waiting to be cleared.
+    func cancelExpiries() {
+        guard items.contains(where: { $0.expiresAt != nil }) else { return }
+        for i in items.indices { items[i].expiresAt = nil }
+        save()
+    }
+
+    func setRecognizedText(_ text: String, for id: UUID) {
+        guard let idx = items.firstIndex(where: { $0.id == id }) else { return }
+        items[idx].recognizedText = text
+        save()
+    }
+
+    /// Forgets text found in images (Find text in images was turned off).
+    func clearRecognizedText() {
+        guard items.contains(where: { $0.recognizedText != nil }) else { return }
+        for i in items.indices { items[i].recognizedText = nil }
+        save()
     }
 
     private func removeFiles(_ item: ClipItem) {

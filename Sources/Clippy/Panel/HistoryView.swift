@@ -52,9 +52,9 @@ struct HistoryView: View {
         .frame(width: PanelMetrics.width, height: PanelMetrics.height)
         .background(palette.backdrop)
         .background(VisualEffectView(material: palette.isLight ? .menu : .popover).ignoresSafeArea())
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: px(16), style: .continuous))
         .overlay(
-            RoundedRectangle(cornerRadius: 16, style: .continuous)
+            RoundedRectangle(cornerRadius: px(16), style: .continuous)
                 .strokeBorder(palette.border, lineWidth: 0.5)
         )
         .onAppear { searchFocused = true }
@@ -67,13 +67,13 @@ struct HistoryView: View {
     // MARK: Header
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: px(8)) {
             Image(systemName: "magnifyingglass")
-                .font(.system(size: 13, weight: .medium))
+                .font(.system(size: px(13), weight: .medium))
                 .foregroundStyle(palette.secondaryText)
-            TextField("Search clipboard", text: $model.query)
+            TextField("Search, or try app:Safari or today", text: $model.query)
                 .textFieldStyle(.plain)
-                .font(.system(size: 14))
+                .font(.system(size: px(14)))
                 .focused($searchFocused)
             if !model.query.isEmpty {
                 Button { model.query = "" } label: {
@@ -82,13 +82,14 @@ struct HistoryView: View {
                 .buttonStyle(.plain)
                 .help("Clear search")
             }
+            searchFilterMenu
             Button {
                 SettingsWindowController.shared.show(tab: .support)
             } label: {
                 Image(systemName: "heart")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: px(13), weight: .medium))
                     .foregroundStyle(palette.secondaryText)
-                    .frame(width: 26, height: 26)
+                    .frame(width: px(26), height: px(26))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -97,26 +98,71 @@ struct HistoryView: View {
                 SettingsWindowController.shared.show()
             } label: {
                 Image(systemName: "gearshape")
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: px(13), weight: .medium))
                     .foregroundStyle(palette.secondaryText)
-                    .frame(width: 26, height: 26)
+                    .frame(width: px(26), height: px(26))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .help("Settings (⌘,)")
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 12)
-        .padding(.bottom, 8)
+        .padding(.horizontal, px(14))
+        .padding(.top, px(12))
+        .padding(.bottom, px(8))
+    }
+
+    /// Narrow the search to one app or a time: fills in app: or a date word.
+    private var searchFilterMenu: some View {
+        let search = model.search
+        let active = search.app != nil || search.period != nil
+        return Menu {
+            let apps = Array(model.sourceApps.prefix(10))
+            if !apps.isEmpty {
+                Section("Copied in") {
+                    ForEach(apps) { app in
+                        Toggle(isOn: Binding(
+                            get: { search.app?.caseInsensitiveCompare(app.name) == .orderedSame },
+                            set: { on in model.setAppFilter(on ? app.name : nil) }
+                        )) {
+                            Text("\(app.name)  (\(app.count))")
+                        }
+                    }
+                }
+            }
+            Section("Copied") {
+                ForEach(SearchQuery.Period.allCases, id: \.rawValue) { period in
+                    Toggle(period.title, isOn: Binding(
+                        get: { search.period == period },
+                        set: { on in model.setPeriodFilter(on ? period : nil) }
+                    ))
+                }
+            }
+            if active {
+                Divider()
+                Button("Any App, Any Time") {
+                    model.setAppFilter(nil)
+                    model.setPeriodFilter(nil)
+                }
+            }
+        } label: {
+            Image(systemName: active ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle")
+                .font(.system(size: px(13), weight: .medium))
+                .foregroundStyle(active ? Color.accentColor : palette.secondaryText)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .frame(width: px(26), height: px(26))
+        .help("Filter by app or date")
     }
 
     /// All, Text, Images, Files, Links, then one tab per collection and +.
     /// The row scrolls sideways when the collections don't fit.
     private var filterBar: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: px(6)) {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 4) {
+                    HStack(spacing: px(4)) {
                         ForEach(ClipFilter.allCases) { f in
                             chip(f.title, symbol: nil, count: nil, on: model.tab == .filter(f)) {
                                 model.tab = .filter(f)
@@ -124,7 +170,7 @@ struct HistoryView: View {
                             .id(PanelModel.Tab.filter(f))
                         }
                         if !store.collections.isEmpty {
-                            Rectangle().fill(palette.divider).frame(width: 1, height: 16).padding(.horizontal, 3)
+                            Rectangle().fill(palette.divider).frame(width: 1, height: px(16)).padding(.horizontal, px(3))
                         }
                         ForEach(store.collections) { c in
                             if model.naming == .rename(c.id) {
@@ -143,8 +189,8 @@ struct HistoryView: View {
                         } else {
                             Button { model.startNewCollection() } label: {
                                 Image(systemName: "plus")
-                                    .font(.system(size: 10.5, weight: .semibold))
-                                    .frame(width: 24, height: 22)
+                                    .font(.system(size: px(10.5), weight: .semibold))
+                                    .frame(width: px(24), height: px(22))
                                     .background(Capsule().fill(palette.chipFill))
                                     .foregroundStyle(palette.secondaryText)
                                     .contentShape(Capsule())
@@ -153,7 +199,7 @@ struct HistoryView: View {
                             .help("New Collection")
                         }
                     }
-                    .padding(.trailing, 2)
+                    .padding(.trailing, px(2))
                 }
                 .onChange(of: model.tab) { _, tab in
                     withAnimation(.easeOut(duration: 0.15)) { proxy.scrollTo(tab) }
@@ -165,31 +211,31 @@ struct HistoryView: View {
                 }
             }
             Text("\(model.openCollection == nil ? store.items.count : model.ordered.count)")
-                .font(.system(size: 11, weight: .medium, design: .rounded))
+                .font(.system(size: px(11), weight: .medium, design: .rounded))
                 .foregroundStyle(palette.tertiaryText)
                 .help(model.openCollection == nil ? "Items in history" : "Items in this collection")
         }
-        .padding(.horizontal, 14)
-        .padding(.bottom, 10)
+        .padding(.horizontal, px(14))
+        .padding(.bottom, px(10))
     }
 
     private func chip(_ title: String, symbol: String?, count: Int?, on: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 4) {
+            HStack(spacing: px(4)) {
                 if let symbol {
-                    Image(systemName: symbol).font(.system(size: 9.5, weight: .semibold))
+                    Image(systemName: symbol).font(.system(size: px(9.5), weight: .semibold))
                 }
                 Text(title)
-                    .font(.system(size: 11.5, weight: on ? .semibold : .medium))
+                    .font(.system(size: px(11.5), weight: on ? .semibold : .medium))
                     .lineLimit(1)
                 if let count {
                     Text("\(count)")
-                        .font(.system(size: 10, weight: .semibold, design: .rounded))
+                        .font(.system(size: px(10), weight: .semibold, design: .rounded))
                         .opacity(0.7)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
+            .padding(.horizontal, px(10))
+            .padding(.vertical, px(4))
             .background(Capsule().fill(on ? Color.accentColor : palette.chipFill))
             .foregroundStyle(on ? Color.white : Color.primary.opacity(0.85))
             .contentShape(Capsule())
@@ -199,17 +245,17 @@ struct HistoryView: View {
 
     /// Name a new collection, or rename one, right in the tab bar.
     private var nameField: some View {
-        HStack(spacing: 4) {
-            Image(systemName: "square.stack").font(.system(size: 9.5, weight: .semibold))
+        HStack(spacing: px(4)) {
+            Image(systemName: "square.stack").font(.system(size: px(9.5), weight: .semibold))
             TextField("Collection name", text: $model.namingText)
                 .textFieldStyle(.plain)
-                .font(.system(size: 11.5, weight: .medium))
-                .frame(width: 110)
+                .font(.system(size: px(11.5), weight: .medium))
+                .frame(width: px(110))
                 .focused($nameFocused)
                 .onSubmit { model.commitNaming(); model.focusToken += 1 }
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 4)
+        .padding(.horizontal, px(10))
+        .padding(.vertical, px(4))
         .background(Capsule().fill(palette.chipFill))
         .overlay(Capsule().strokeBorder(Color.accentColor, lineWidth: 1.5))
     }
@@ -232,7 +278,7 @@ struct HistoryView: View {
     private func list(pinned: [PanelRow], recent: [PanelRow]) -> some View {
         ScrollViewReader { proxy in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 2) {
+                LazyVStack(alignment: .leading, spacing: px(2)) {
                     if !pinned.isEmpty {
                         SectionLabel(title: "Pinned", symbol: "pin.fill", color: palette.secondaryText)
                         ForEach(pinned) { row in rowView(row) }
@@ -242,7 +288,7 @@ struct HistoryView: View {
                     }
                     ForEach(recent) { row in rowView(row) }
                 }
-                .padding(8)
+                .padding(px(8))
             }
             .scrollIndicators(.automatic)
             .onChange(of: model.selection) { _, new in
@@ -276,7 +322,8 @@ struct HistoryView: View {
                 pasteText: { Paster.paste(text: $0) },
                 toggleCollection: { store.toggleItem(item, in: $0) },
                 newCollection: { model.startNewCollection(adding: item) },
-                removeFromCollection: { if let open { store.setItem(item, in: open.id, false) } }
+                removeFromCollection: { if let open { store.setItem(item, in: open.id, false) } },
+                copyText: { text in Paster.copy(text: text, record: true); PanelController.shared.hide() }
             )
         )
         .id(row.id)
@@ -285,7 +332,7 @@ struct HistoryView: View {
     // MARK: Footer
 
     private var footer: some View {
-        HStack(spacing: 11) {
+        HStack(spacing: px(11)) {
             KeyHint(keys: "↩", label: "Paste", palette: palette)
             KeyHint(keys: "⌘T", label: "Transform", palette: palette)
             KeyHint(keys: "⌘D", label: "Add to", palette: palette)
@@ -293,8 +340,8 @@ struct HistoryView: View {
             Spacer(minLength: 0)
             KeyHint(keys: "esc", label: "Close", palette: palette)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+        .padding(.horizontal, px(14))
+        .padding(.vertical, px(8))
     }
 }
 
@@ -305,12 +352,12 @@ private struct SectionLabel: View {
 
     var body: some View {
         Label(title, systemImage: symbol)
-            .font(.system(size: 10.5, weight: .semibold))
+            .font(.system(size: px(10.5), weight: .semibold))
             .textCase(.uppercase)
             .foregroundStyle(color)
-            .padding(.horizontal, 8)
-            .padding(.top, 8)
-            .padding(.bottom, 2)
+            .padding(.horizontal, px(8))
+            .padding(.top, px(8))
+            .padding(.bottom, px(2))
     }
 }
 
@@ -320,14 +367,14 @@ private struct KeyHint: View {
     let palette: PanelPalette
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: px(4)) {
             Text(keys)
-                .font(.system(size: 10, weight: .semibold, design: .rounded))
-                .padding(.horizontal, 4)
-                .padding(.vertical, 1)
-                .background(RoundedRectangle(cornerRadius: 4).fill(palette.keyFill))
+                .font(.system(size: px(10), weight: .semibold, design: .rounded))
+                .padding(.horizontal, px(4))
+                .padding(.vertical, px(1))
+                .background(RoundedRectangle(cornerRadius: px(4)).fill(palette.keyFill))
             Text(label)
-                .font(.system(size: 10.5))
+                .font(.system(size: px(10.5)))
         }
         .foregroundStyle(palette.secondaryText)
     }
@@ -352,18 +399,18 @@ private struct EmptyStateView: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: px(10)) {
             Spacer()
             Image(systemName: symbol)
-                .font(.system(size: 30, weight: .light))
+                .font(.system(size: px(30), weight: .light))
                 .foregroundStyle(palette.tertiaryText)
             Text(heading)
-                .font(.system(size: 14, weight: .semibold))
+                .font(.system(size: px(14), weight: .semibold))
             Text(message)
-                .font(.system(size: 12))
+                .font(.system(size: px(12)))
                 .foregroundStyle(palette.secondaryText)
                 .multilineTextAlignment(.center)
-                .frame(maxWidth: 260)
+                .frame(maxWidth: px(260))
             Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

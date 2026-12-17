@@ -68,6 +68,7 @@ private struct GeneralSettings: View {
     @AppStorage(PrefKey.popupPosition) private var popupPosition: PopupPosition = .caret
     @AppStorage(PrefKey.paused) private var paused = false
     @AppStorage(PrefKey.appearance) private var appearance: AppearanceMode = .system
+    @AppStorage(PrefKey.uiSize) private var uiSize: UISize = .standard
     @AppStorage(PrefKey.copySoundEnabled) private var copySoundEnabled = true
     @AppStorage(PrefKey.copySound) private var copySound: CopySound = .pluck
     @AppStorage(PrefKey.copySoundVolume) private var copySoundVolume = 0.4
@@ -90,6 +91,14 @@ private struct GeneralSettings: View {
                 }
                 .pickerStyle(.segmented)
                 .onChange(of: appearance) { _, mode in mode.apply() }
+                Picker(selection: $uiSize) {
+                    ForEach(UISize.allCases) { Text($0.title).tag($0) }
+                } label: {
+                    Text("Size")
+                    Text("Text, rows and previews in the Clippy popup.")
+                }
+                .pickerStyle(.segmented)
+                .onChange(of: uiSize) { PanelController.shared.applySize() }
             }
             Section("Sound") {
                 Toggle(isOn: $copySoundEnabled) {
@@ -135,7 +144,7 @@ private struct GeneralSettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 690)
+        .frame(height: 720)
     }
 }
 
@@ -247,17 +256,18 @@ private struct ShortcutSettings: View {
                 ShortcutLine(keys: "⌘1 – ⌘9", action: "Paste item 1 to 9")
                 ShortcutLine(keys: "space  or  ⌘Y", action: "Quick Look preview")
                 ShortcutLine(keys: "→  ←", action: "Show or hide each item of a group")
-                ShortcutLine(keys: "⌘O", action: "Open link or file")
+                ShortcutLine(keys: "⌘O", action: "Open a link or file, call a number, open an address…")
                 ShortcutLine(keys: "⌘T", action: "Paste as UPPERCASE, JSON, plain text and more")
                 ShortcutLine(keys: "⌘D", action: "Add to a collection")
                 ShortcutLine(keys: "⇥", action: "Next filter or collection")
+                ShortcutLine(keys: "app:Safari  today", action: "Search one app or a time (also: yesterday, week, month)")
                 ShortcutLine(keys: "⌘P", action: "Pin or unpin")
                 ShortcutLine(keys: "⌘⌫", action: "Clear from Clippy (in a collection: remove from it)")
                 ShortcutLine(keys: "esc", action: "Close")
             }
         }
         .formStyle(.grouped)
-        .frame(height: hotkeyMode == .commandV ? 760 : 640)
+        .frame(height: hotkeyMode == .commandV ? 790 : 670)
     }
 }
 
@@ -280,6 +290,9 @@ private struct HistorySettings: View {
     @AppStorage(PrefKey.maxItems) private var maxItems = 200
     @AppStorage(PrefKey.retentionDays) private var retentionDays = 30
     @AppStorage(PrefKey.ignoreConfidential) private var ignoreConfidential = true
+    @AppStorage(PrefKey.autoClearSensitive) private var autoClearSensitive = true
+    @AppStorage(PrefKey.sensitiveClearMinutes) private var sensitiveClearMinutes = 5
+    @AppStorage(PrefKey.findTextInImages) private var findTextInImages = true
     @ObservedObject private var store = HistoryStore.shared
     @State private var confirmClear = false
 
@@ -304,6 +317,30 @@ private struct HistorySettings: View {
             .onChange(of: maxItems) { store.trim() }
             .onChange(of: retentionDays) { store.trim() }
 
+            Section {
+                Toggle(isOn: $autoClearSensitive) {
+                    Text("Clear one-time codes, card numbers and keys")
+                    Text("Codes like 482913, card numbers and API keys or tokens leave Clippy after a while. Pin one to keep it.")
+                }
+                .onChange(of: autoClearSensitive) { _, on in if !on { store.cancelExpiries() } }
+                Picker("Clear them after", selection: $sensitiveClearMinutes) {
+                    Text("1 minute").tag(1)
+                    Text("5 minutes").tag(5)
+                    Text("15 minutes").tag(15)
+                    Text("1 hour").tag(60)
+                }
+                .disabled(!autoClearSensitive)
+                Toggle(isOn: $findTextInImages) {
+                    Text("Find text in images")
+                    Text("Search screenshots by the words in them, and copy their text. Read on this Mac; nothing is sent.")
+                }
+                .onChange(of: findTextInImages) { _, on in
+                    if on { TextRecognizer.shared.scan() } else { store.clearRecognizedText() }
+                }
+            } header: {
+                Text("Privacy and search")
+            }
+
             IgnoredAppsSection()
 
             Section {
@@ -319,7 +356,7 @@ private struct HistorySettings: View {
             }
         }
         .formStyle(.grouped)
-        .frame(height: 620)
+        .frame(height: 680)
         .confirmationDialog("Clear clipboard history?", isPresented: $confirmClear) {
             Button("Keep Pinned Items and Collections", role: .destructive) { store.clear(keepPinned: true) }
             Button("Clear Everything", role: .destructive) { store.clear(keepPinned: false) }
