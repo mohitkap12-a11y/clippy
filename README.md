@@ -158,3 +158,7 @@ ARCHS=arm64 ./scripts/build-app.sh   # Apple silicon only, faster
 ```
 
 To release, add a `## <version>` section to [CHANGELOG.md](CHANGELOG.md) (it becomes the release notes in the update window), then push a tag such as `v1.3.0`. GitHub Actions tests, signs, notarizes and publishes the DMG and update feed, and the website picks up the new download.
+
+## License
+
+[MIT](LICENSE)
