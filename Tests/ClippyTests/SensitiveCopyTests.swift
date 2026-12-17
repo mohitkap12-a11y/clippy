@@ -19,7 +19,7 @@ final class SensitiveCopyTests: ClippyTestCase {
         XCTAssertEqual(SensitiveCopy.detect("4111 1111 1111 1111"), .cardNumber)
         XCTAssertEqual(SensitiveCopy.detect("5500-0000-0000-0004"), .cardNumber)
         XCTAssertNil(SensitiveCopy.detect("4111 1111 1111 1112")) // fails Luhn
-        XCTAssertNil(SensitiveCopy.detect("1234 5678"))
+        XCTAssertNil(SensitiveCopy.detect("1234 5678 901"))
     }
 
     func testSecretKeys() {

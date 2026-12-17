@@ -27,7 +27,7 @@ final class SmartActionTests: XCTestCase {
         let action = try XCTUnwrap(SmartActions.actions(in: "Team lunch on March 3, 2027 at 1:30 PM").first { $0.kind == .calendar })
         let event = try XCTUnwrap(action.event)
         XCTAssertFalse(event.allDay)
-        XCTAssertTrue(event.title.contains("Team lunch"))
+        XCTAssertTrue(event.title.hasPrefix("Team lunch"), event.title)
         let parts = Calendar.current.dateComponents([.year, .month, .day, .hour, .minute], from: event.start)
         XCTAssertEqual([parts.year, parts.month, parts.day, parts.hour, parts.minute], [2027, 3, 3, 13, 30])
     }

@@ -129,12 +129,14 @@ enum SmartActions {
         return !(s.contains("12") || s.contains("noon") || s.contains("pm") || s.contains("am"))
     }
 
+    /// The first line of the copy, which usually names the event ("Team
+    /// lunch on March 3 at 1:30"). The date stays in: macOS reads words like
+    /// "lunch" as part of the date, so cutting it out loses the name.
     private static func eventTitle(_ text: String, without snippet: String) -> String {
-        let firstLine = text.components(separatedBy: .newlines).first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
-        var title = firstLine.replacingOccurrences(of: snippet, with: "")
-            .trimmingCharacters(in: CharacterSet.whitespaces.union(.punctuationCharacters))
-        if title.isEmpty { title = "Event" }
-        return String(title.prefix(80))
+        let firstLine = text.components(separatedBy: .newlines)
+            .first { !$0.trimmingCharacters(in: .whitespaces).isEmpty } ?? ""
+        let title = firstLine.trimmingCharacters(in: .whitespaces)
+        return title.isEmpty ? "Event" : String(title.prefix(80))
     }
 }
 
