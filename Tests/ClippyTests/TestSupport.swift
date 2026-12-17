@@ -27,9 +27,15 @@ class ClippyTestCase: XCTestCase {
     }
 
     /// Puts a string on the private pasteboard and captures it.
+    /// The pasteboard server now and then answers empty under parallel
+    /// tests, so this tries a few times before failing.
     func captureText(_ text: String) throws -> CapturedClip {
-        pasteboard.clearContents()
-        pasteboard.setString(text, forType: .string)
+        for _ in 0..<3 {
+            pasteboard.clearContents()
+            pasteboard.setString(text, forType: .string)
+            if let clip = ClipCapture.capture(pasteboard, ignoreConfidential: true) { return clip }
+            Thread.sleep(forTimeInterval: 0.05)
+        }
         return try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true))
     }
 
