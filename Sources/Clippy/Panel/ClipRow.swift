@@ -29,6 +29,8 @@ struct ClipRow: View {
     var collections: [ClipCollection] = []
     /// The collection tab the row is shown in, if any.
     var openCollection: ClipCollection? = nil
+    /// Progress reading text in this image, if any.
+    var textState: TextRecognizer.ReadState? = nil
     let actions: ClipRowActions
 
     @State private var hovering = false
@@ -186,6 +188,9 @@ struct ClipRow: View {
             Divider()
             Button("Copy Text") { actions.copyText(text) }
             Button("Paste Text") { actions.pasteText(text) }
+        } else if child == nil, Prefs.findTextInImages, TextRecognizer.isCandidate(item) {
+            Divider()
+            textStatus
         }
         if child == nil, !smartActions.isEmpty {
             Divider()
@@ -216,6 +221,30 @@ struct ClipRow: View {
     }
 
     private var smartActions: [SmartAction] { SmartActions.actions(for: item) }
+
+    /// Why an image has no Copy Text yet, and a way to try again.
+    @ViewBuilder private var textStatus: some View {
+        switch textState {
+        case .waiting?, .reading?:
+            Text("Reading Text…")
+        case .unreadable(let protected)?:
+            if protected {
+                Text("Text: the file is in a protected folder")
+                Button("Read Text Now") { TextRecognizer.shared.readAgain(item) }
+                Button("Allow Full Disk Access…") { Permissions.openFullDiskAccessSettings() }
+            } else {
+                Text("Text: couldn’t open this image")
+                Button("Read Text Again") { TextRecognizer.shared.readAgain(item) }
+            }
+        case nil:
+            if item.recognizedText == "" {
+                Text("No Text Found")
+            } else {
+                Text("Text Not Read Yet")
+            }
+            Button("Read Text Again") { TextRecognizer.shared.readAgain(item) }
+        }
+    }
 
     private var title: String {
         if let child, let titles = item.childTitles, titles.indices.contains(child) { return titles[child] }

@@ -23,6 +23,8 @@ struct PanelPalette {
 struct HistoryView: View {
     @ObservedObject var model: PanelModel
     @ObservedObject private var store = HistoryStore.shared
+    /// Rows update as images are read (Copy Text, or why there is none).
+    @ObservedObject private var recognizer = TextRecognizer.shared
     @FocusState private var searchFocused: Bool
     @FocusState private var nameFocused: Bool
     @Environment(\.colorScheme) private var scheme
@@ -309,6 +311,7 @@ struct HistoryView: View {
             palette: palette,
             collections: store.collections,
             openCollection: open,
+            textState: recognizer.state(for: item),
             actions: ClipRowActions(
                 select: { model.select(row) },
                 paste: { Paster.paste(item, child: child, plainText: false) },

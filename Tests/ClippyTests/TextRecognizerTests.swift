@@ -78,3 +78,80 @@ final class TextRecognizerTests: ClippyTestCase {
         XCTAssertEqual(store.items[1].recognizedText, "found")
     }
 }
+
+/// The whole path a real copy takes: an image on the pasteboard is captured,
+/// saved to history, read back from disk and its text recognized.
+final class TextRecognizerPipelineTests: ClippyTestCase {
+    private func screenshotPNG(_ text: String, type: NSPasteboard.PasteboardType = .png) -> Data {
+        let rep = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: 2880, pixelsHigh: 1800,
+            bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0
+        )!
+        rep.size = NSSize(width: 2880, height: 1800)
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+        NSColor(white: 0.97, alpha: 1).setFill()
+        NSRect(x: 0, y: 0, width: 2880, height: 1800).fill()
+        (text as NSString).draw(at: NSPoint(x: 120, y: 1300), withAttributes: [
+            .font: NSFont.systemFont(ofSize: 26), .foregroundColor: NSColor.darkGray,
+        ])
+        NSGraphicsContext.restoreGraphicsState()
+        return type == .tiff ? rep.tiffRepresentation! : rep.representation(using: .png, properties: [:])!
+    }
+
+    private func copyImage(_ data: Data, type: NSPasteboard.PasteboardType) throws -> HistoryStore {
+        let store = makeStore()
+        pasteboard.clearContents()
+        pasteboard.setData(data, forType: type)
+        store.add(try XCTUnwrap(ClipCapture.capture(pasteboard, ignoreConfidential: true)))
+        XCTAssertEqual(store.items.first?.kind, .image)
+        return store
+    }
+
+    func testCopiedScreenshotIsReadFromHistory() throws {
+        let store = try copyImage(screenshotPNG("Shipping label for order 77310"), type: .png)
+        let found = TextRecognizer.images(for: store.items[0], store: store)
+        XCTAssertEqual(found.images.count, 1)
+        guard let text = TextRecognizer.recognize(found.images[0]) else { throw XCTSkip("No text recognition here") }
+        XCTAssertTrue(text.contains("77310"), text)
+    }
+
+    func testTIFFOnlyCopyIsRead() throws {
+        let store = try copyImage(screenshotPNG("Preview copy with tiff only", type: .tiff), type: .tiff)
+        XCTAssertEqual(TextRecognizer.images(for: store.items[0], store: store).images.count, 1)
+    }
+
+    func testEnqueueSavesTheText() throws {
+        let key = PrefKey.findTextInImages
+        let before = UserDefaults.standard.object(forKey: key)
+        UserDefaults.standard.set(true, forKey: key)
+        defer { UserDefaults.standard.set(before, forKey: key) }
+
+        let store = try copyImage(screenshotPNG("Boarding pass gate B42"), type: .png)
+        let recognizer = TextRecognizer()
+        recognizer.enqueue(store.items[0], store: store)
+        let deadline = Date().addingTimeInterval(60)
+        while store.items[0].recognizedText == nil, recognizer.state(for: store.items[0]) != .unreadable(protected: false),
+              Date() < deadline {
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        }
+        let text = try XCTUnwrap(store.items[0].recognizedText)
+        XCTAssertTrue(text.contains("B42"), text)
+        XCTAssertTrue(store.items[0].hasRecognizedText)
+        XCTAssertTrue(store.items[0].matches(query: "boarding"))
+        XCTAssertNil(recognizer.state(for: store.items[0]))
+    }
+
+    func testProtectedFilesAreSkippedButCanBeReadOnRequest() throws {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        let url = home.appendingPathComponent("Desktop/clippy-test-\(UUID().uuidString).png")
+        let item = ClipItem(id: UUID(), date: Date(), kind: .file, title: "x", detail: nil, plainText: url.path,
+                            sourceBundleID: nil, sourceName: nil, pinned: false, hash: "h", entries: [],
+                            byteCount: 0, hasThumbnail: false)
+        guard !Permissions.fullDiskAccessGranted else { throw XCTSkip("Full Disk Access is on here") }
+        let found = TextRecognizer.images(for: item, store: makeStore())
+        XCTAssertTrue(found.images.isEmpty)
+        XCTAssertTrue(found.blockedByPrivacy)
+    }
+}

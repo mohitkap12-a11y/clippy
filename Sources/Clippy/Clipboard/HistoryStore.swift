@@ -265,7 +265,7 @@ final class HistoryStore: ObservableObject {
         save()
     }
 
-    func setRecognizedText(_ text: String, for id: UUID) {
+    func setRecognizedText(_ text: String?, for id: UUID) {
         guard let idx = items.firstIndex(where: { $0.id == id }) else { return }
         items[idx].recognizedText = text
         save()
