@@ -6,8 +6,8 @@ window and on the GitHub release. Write for users: what changed for them.
 ## 1.4.0
 
 ### New
-- **Find text in images**: Clippy reads the words in screenshots and copied images, so you can search for them. Right-click an image → **Copy Text** or **Paste Text**. It all happens on your Mac; nothing is sent anywhere. Turn it off in **Settings → History**.
-- **Smart actions**: Clippy spots phone numbers, addresses, dates, email addresses and UPS or USPS tracking numbers in what you copy. Right-click to call, FaceTime or message a number, open an address in Maps, add a date to Calendar, write an email or track a parcel. **⌘O** runs the first one.
+- **Find text in images**: Clippy reads the words in screenshots, long scrolling screenshots and copied images, so you can search for them. Images with text show a small text icon; right-click one → **Copy Text** or **Paste Text**. Images already in your history are read too, a few seconds after Clippy starts. It all happens on your Mac; nothing is sent anywhere. Turn it off in **Settings → History**.
+- **Smart actions**: Clippy spots phone numbers, addresses, dates, email addresses and UPS or USPS tracking numbers in what you copy. Right-click to call, FaceTime or message a number, open an address in Maps, add a date to Calendar, write an email or track a parcel. The first action also shows as a button on the highlighted row, and **⌘O** runs it.
 - **Search by app and date**: type `app:Safari`, `today`, `yesterday`, `week` or `month` in the search field, or pick them from the new filter button next to it.
 - **Size**: make Clippy **Large** or **Largest** in **Settings → General → Appearance**. Text, rows and previews all grow together.
 
